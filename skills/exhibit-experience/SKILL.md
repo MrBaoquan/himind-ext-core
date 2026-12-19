@@ -5,6 +5,10 @@ description: 将展陈目标与脚本转成观众路径、状态、时长和现�
 
 # 展项体验方法
 
+## 选择交付路线
+
+先沉淀观众目标、操作路径、多人冲突、空闲复位和现场证据。Unity 工程交给 `exhibit-development`，工程检查和设备权限单独验收。H5 展项按需加载 `exhibit-experience-direction` 后交给 `exhibit-web-development`。需要 AndX 宿主能力时先由 `andx-platform-integration` 判断运行环境，不把通用展项强制转换成定制页。
+
 ## 输入与边界
 
 输入脚本及知识目标、受众/人数/可达范围、空间和屏幕、媒体/设备清单、时长与吞吐目标、运行环境。通用方法不依赖工作台、项目 pid、SVN、固定模板或引擎，Unity、H5/MyriadBox 按实际实现适配。

@@ -2,12 +2,12 @@
   "schema_version": "workflow_package.v1",
   "id": "com.himind.workflow.tech-radar",
   "icon": "assets/icon.png",
-  "version": "0.6.2",
+  "version": "0.7.1",
   "distribution_targets": ["workbench", "github"],
   "name": "开源热榜日报",
   "description": "按计划内多个采集组组织标签，采集公开开源仓库并按组生成趋势日报。",
-  "release_notes": "通过 Agent 已配置的 AI 服务生成无工具解读，保留采集、筛选、计划与归档契约。",
-  "min_agent_version": "0.3.93",
+  "release_notes": "锁定采集插件并验证快照与报告。解读不可用时归档明确标注的规则稿，保留失败原因。",
+  "min_agent_version": "0.3.95",
   "local_requirements": {
     "platform": "windows",
     "workspace": "directory",
@@ -19,19 +19,19 @@
     {
       "id": "collect",
       "at_step": "TR-COLLECT",
-      "label": "只采集与筛选",
+      "label": "采集并筛选仓库",
       "requires": []
     },
     {
       "id": "insight",
       "at_step": "TR-INSIGHT",
-      "label": "只生成解读",
+      "label": "从快照生成解读",
       "requires": ["tech-radar-snapshot"]
     },
     {
       "id": "publish",
       "at_step": "TR-REPORT",
-      "label": "只渲染并通知",
+      "label": "从快照归档报告",
       "requires": ["tech-radar-snapshot"]
     }
   ],
@@ -60,14 +60,17 @@
   "capabilities": [
     "tech-radar.catalog",
     "tech-radar.collect",
-    "tech-radar.report",
-    "tech-radar.archive.list",
-    "tech-radar.archive.read",
-    "tech-radar.link.open"
+    "tech-radar.report"
   ],
   "dependencies": {
     "skills": [],
-    "plugins": [],
+    "plugins": [
+      {
+        "id": "com.himind.tech-radar",
+        "min_version": "0.6.6",
+        "required": true
+      }
+    ],
     "connectors": [],
     "runtimes": ["himind.ai-service"]
   },
@@ -85,11 +88,11 @@
     },
     {
       "id": "TR-INSIGHT",
-      "title": "结合选中主题生成解读",
+      "title": "AI 解读（不可用时保留规则榜）",
       "kind": "runtime",
       "execution_mode": "sync",
       "risk_level": "read_only",
-      "on_failure": "fail",
+      "on_failure": "continue",
       "depends_on": ["TR-COLLECT"],
       "runtime": {
         "provider": "himind.ai-service",
@@ -99,7 +102,7 @@
         "result_schema": "schemas/tech-radar-insight.schema.json",
         "allow_network": true,
         "tool_policy": "none",
-        "timeout_seconds": 180
+        "timeout_seconds": 300
       }
     },
     {
@@ -144,13 +147,3 @@
   "supported_runtimes": ["himind.ai-service"],
   "created_at": "2026-09-19T00:00:00Z"
 }
-
-
-
-
-
-
-
-
-
-

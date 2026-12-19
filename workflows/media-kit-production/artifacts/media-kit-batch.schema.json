@@ -1,46 +1,66 @@
 {
-  "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "矩阵生成结果",
   "type": "object",
-  "required": ["job_id", "state", "file_count", "output_dir"],
   "properties": {
-    "job_id": { "type": "string" },
-    "state": {
+    "job_id": {
       "type": "string",
-      "enum": ["queued", "running", "succeeded", "partial", "failed", "canceled", "interrupted"]
+      "minLength": 1
     },
-    "file_count": { "type": "integer", "minimum": 0 },
-    "completed": { "type": "integer", "minimum": 0 },
-    "failed": { "type": "integer", "minimum": 0 },
-    "output_dir": { "type": "string" },
-    "prompt": { "type": "string" },
-    "styles": {
-      "type": "array",
-      "items": { "type": "string" }
+    "state": {
+      "enum": [
+        "succeeded",
+        "partial"
+      ]
     },
-    "sizes": {
-      "type": "array",
-      "items": { "type": "string" }
+    "file_count": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "failed": {
+      "type": "integer",
+      "minimum": 0
     },
     "files": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["path"],
         "properties": {
-          "media_id": { "type": "string" },
-          "path": { "type": "string" },
-          "name": { "type": "string" },
-          "mime_type": { "type": "string" },
-          "sha256": { "type": "string" },
-          "width": { "type": "integer" },
-          "height": { "type": "integer" },
-          "size_bytes": { "type": "integer" }
+          "asset_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "style_id": {
+            "type": "string"
+          },
+          "size": {
+            "type": "string"
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 0
+          }
         },
-        "additionalProperties": true
-      }
-    },
-    "message": { "type": "string" }
+        "additionalProperties": false,
+        "required": [
+          "asset_id",
+          "style_id",
+          "size",
+          "width",
+          "height"
+        ]
+      },
+      "minItems": 1
+    }
   },
-  "additionalProperties": true
+  "additionalProperties": false,
+  "required": [
+    "job_id",
+    "state",
+    "file_count",
+    "failed",
+    "files"
+  ]
 }

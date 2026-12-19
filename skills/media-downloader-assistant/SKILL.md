@@ -7,7 +7,7 @@ description: 使用媒体资源库搜索、收藏并采集在线作品，选择�
 
 ## 入口与范围
 
-普通视频、音频、字幕、搜索与入库均使用 `media-library.*`。稳定技能 ID 保持不变。只有用户明确要求播放列表，或跟踪旧工具创建的任务，才使用可选的 `media.downloader.*`。
+普通视频、音频、字幕、搜索与入库均使用 `media-library.*`。稳定技能 ID 保持不变。只有用户明确要求播放列表，或跟踪播放列表工具创建的任务，才使用可选的 `media.downloader.*`。
 
 用户已明确授权下载、目标与数量时直接执行，不重复询问。只有目标库、范围或格式缺失且无法合理推断时再澄清；搜索不自动触发批量下载。不得索取或传递 Cookie、Token、密码、签名媒体地址或任意命令，不绕过验证码、付费或 DRM。
 
@@ -44,11 +44,11 @@ description: 使用媒体资源库搜索、收藏并采集在线作品，选择�
 - 目标不可用或待入库：恢复目标后重试同一任务，保留已下载文件。
 - 能力不存在：报告缺失的真实插件版本和能力，不自动编造别名或改走旧工具写入口。
 
-## 旧工具兼容路径
+## 播放列表与历史任务
 
-仅在用户明确要求播放列表时检查可选的 `media.downloader.runtime.status`，调用 `media.downloader.info.get`（`playlist:true`、明确 `max_items`），再按授权调用 `media.downloader.job.start`。传已确认的工作区、URL、保存目录与列表上限，不自动采集整张大型列表。缺少旧插件时说明播放列表暂不可用，普通单作品采集不受影响。
+仅在用户明确要求播放列表时检查可选的 `media.downloader.runtime.status`，调用 `media.downloader.info.get`（`playlist:true`、明确 `max_items`），再按授权调用 `media.downloader.job.start`。传已确认的工作区、URL、保存目录与列表上限，不自动采集整张大型列表。缺少播放列表插件时说明播放列表暂不可用，普通单作品采集不受影响。
 
-旧任务只通过 `media.downloader.job.list`、`media.downloader.job.status` 跟踪，用户要求取消时调用 `media.downloader.job.cancel`。保留原 owner、输出与来源记录；不要将旧 `job_id` 交给新采集能力。旧历史的只读导入在媒体资源库“采集任务→旧下载记录”中操作，不接管在途任务，不移动文件。
+历史任务重试必须经用户确认，并使用原任务所属工具的 `media.downloader.job.retry`。历史任务通过 `media.downloader.job.list`、`media.downloader.job.status` 跟踪，用户要求取消时调用 `media.downloader.job.cancel`。保留原 owner、输出与来源记录；不要将旧 `job_id` 交给新采集能力。旧历史的只读导入在媒体资源库“采集任务→旧下载记录”中操作，不接管在途任务，不移动文件。
 
 ## 交付
 

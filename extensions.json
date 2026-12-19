@@ -19,6 +19,11 @@
   "extensions": [
     {
       "type": "plugin",
+      "id": "com.himind.disk-maintenance",
+      "path": "plugins/disk-maintenance"
+    },
+    {
+      "type": "plugin",
       "id": "com.himind.dingtalk-inbox",
       "path": "plugins/dingtalk-inbox"
     },

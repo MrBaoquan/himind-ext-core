@@ -1,0 +1,72 @@
+{
+  "id": "com.himind.disk-maintenance",
+  "name": "磁盘空间",
+  "author": "本地开发",
+  "categories": ["data-automation"],
+  "description": "盘点本机 C 盘空间，预览并清理可重建的旧缓存。",
+  "release_notes": "使用扩展仓共享运行时协议，明确磁盘盘点与清理的本机范围。",
+  "version": "0.1.1",
+  "capability_namespace": "disk.maintenance",
+  "distribution_targets": ["workbench"],
+  "entry": "bin/disk-maintenance.exe",
+  "runtime": "process-jsonrpc-stdio",
+  "storage": "managed-v1",
+  "platforms": ["windows-x64"],
+  "min_agent_version": "0.3.94",
+  "governance": "optional",
+  "permissions": ["process.powershell"],
+  "contributes": {
+    "views": [{
+      "id": "disk.maintenance.main",
+      "title": "磁盘空间",
+      "location": "plugin_navigation",
+      "entry": "ui/index.html",
+      "presentation": {"default": "embedded"}
+    }]
+  },
+  "capabilities": [
+    {
+      "id": "disk.maintenance.volume",
+      "description": "读取本机 C 盘容量、已用和可用空间。",
+      "availability": "local",
+      "risk_level": "read_only",
+      "input_schema": {"type":"object","additionalProperties":false}
+    },
+    {
+      "id": "disk.maintenance.scan",
+      "description": "按同一文件扫描统计 C 盘一级目录和常用的大目录，跳过重解析点。",
+      "availability": "local",
+      "risk_level": "read_only",
+      "timeout_seconds": 900,
+      "input_schema": {"type":"object","additionalProperties":false}
+    },
+    {
+      "id": "disk.maintenance.preview",
+      "description": "列出所选类别中超过十四天的可重建缓存和清理计划。",
+      "availability": "local",
+      "risk_level": "read_only",
+      "timeout_seconds": 90,
+      "input_schema": {
+        "type":"object","additionalProperties":false,
+        "properties":{"groups":{"type":"array","maxItems":3,"items":{"type":"string","enum":["directx","nvidia","tool-temp"]}}}
+      }
+    },
+    {
+      "id": "disk.maintenance.delete",
+      "description": "永久删除用户先前核对的白名单文件。计划变化或过期时要求重新预览。",
+      "availability": "local",
+      "risk_level": "local_write",
+      "timeout_seconds": 180,
+      "input_schema": {
+        "type":"object","additionalProperties":false,
+        "properties":{
+          "groups":{"type":"array","minItems":1,"maxItems":3,"items":{"type":"string","enum":["directx","nvidia","tool-temp"]}},
+          "as_of":{"type":"integer","minimum":1},
+          "plan_id":{"type":"string","pattern":"^[a-f0-9]{64}$"},
+          "confirmed":{"type":"boolean","enum":[true]}
+        },
+        "required":["groups","as_of","plan_id","confirmed"]
+      }
+    }
+  ]
+}

@@ -30,7 +30,7 @@ func buildSpec(t *testing.T, deviceName, channel string) string {
 	t.Helper()
 	spec := map[string]any{
 		"name":        "集成测试",
-		"duration_ms": 2000,
+		"duration_ms": 6000,
 		"fps":         60,
 		"device":      deviceName,
 		"tracks": []map[string]any{{
@@ -38,12 +38,15 @@ func buildSpec(t *testing.T, deviceName, channel string) string {
 			"label": "测试轨道", "value_type": "float", "neutral": 0.5, "engineering_range": 60,
 		}},
 		"presets": []map[string]any{{
-			"id": "p", "name": "测试预设", "category": "测试", "duration_ms": 2000,
+			"id": "p", "name": "测试预设", "category": "测试", "duration_ms": 6000,
 			"channels": []map[string]any{{
 				"role": "motion",
 				"keyframes": []map[string]any{
 					{"time_ms": 0, "value": 0.5, "interpolation": "ease_in_out"},
 					{"time_ms": 2000, "value": 0.6, "interpolation": "ease_in_out"},
+					// Complete the return before the CLI's final 1500 ms neutral window.
+					{"time_ms": 4000, "value": 0.5, "interpolation": "ease_in_out"},
+					{"time_ms": 6000, "value": 0.5, "interpolation": "linear"},
 				},
 			}},
 		}},

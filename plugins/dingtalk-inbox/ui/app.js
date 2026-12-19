@@ -1,7 +1,7 @@
-// 钉钉待办清单 · 视图脚本
+// 个人工作台 · 钉钉消息来源 · 视图脚本
 //
 // 三条能力：environment.status（能不能跑）、auth.*（登录授权）、inbox.list（挖清单）。
-// 宿主桥接优先用 HiMindView.callCapability，旧宿主回落到 Tauri invoke。
+// 只调用宿主分配给当前视图的能力。
 
 const CAPABILITY = {
   environment: 'dingtalk.environment.status',
@@ -46,13 +46,6 @@ function callCapability(id, input) {
   const host = window.HiMindView;
   if (host && typeof host.callCapability === 'function') {
     return host.callCapability(id, input || {});
-  }
-  const internals = window.__TAURI_INTERNALS__ || {};
-  if (typeof internals.invoke === 'function') {
-    return internals.invoke('invoke_plugin_view_capability', {
-      capabilityId: id,
-      input: input || {},
-    });
   }
   return Promise.reject(new Error('当前宿主不支持能力调用，请在 HiMind Agent 的插件视图中打开'));
 }
@@ -201,7 +194,7 @@ function renderItem(item) {
   const meta = [shortTime(item.occurred_at), item.actor, where].filter(Boolean).map(escapeHtml).join(' · ');
 
   return `
-    <li class="item">
+    <li class="item" data-source-id="${escapeHtml(item.id || '')}">
       <p class="item-meta">${meta}</p>
       <p class="item-body">${escapeHtml(item.excerpt || item.title || '')}</p>
       ${tags.length ? `<p class="item-tags">${tags.map((tag) => `<span>${tag}</span>`).join('')}</p>` : ''}
@@ -281,8 +274,8 @@ function renderAll() {
   renderFoot();
   const username = state.auth && state.auth.user_name;
   elements.subtitle.textContent = username
-    ? `${username} · 先看今天该回，再看超期未回`
-    : '先确认登录与环境，再整理与我相关的事项';
+    ? `${username} · 仅显示钉钉回复状态，事项进度在个人工作台维护`
+    : '查看消息与回复记录，转为事项后在个人工作台跟进';
 }
 
 // ---------- 交互 ----------

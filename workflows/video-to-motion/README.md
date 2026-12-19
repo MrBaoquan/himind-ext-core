@@ -28,20 +28,18 @@
 → 交付清单 → 现场人工验收
 ```
 
-## 入口
+## 运行与续跑
 
-- `analyze_video`：完整分析
-- `from_intent`：已有行为时间线与动作意图
-- `from_specs`：已有三档 ShowSpec
-- `build_only`：已有已审计规格
-- `review_delivery`：只做现场确认
+从 `analyze_video` 进入，按需选择证据、时间线、意图、映射、三档规格或文件交付出口。后续复核沿用原运行记录和已验证的文件。单独提供本地路径无法替代宿主登记的材料回执。
+
+外部执行器按 Agent 配置选路，执行前确认授权范围。两个材料分析阶段只向已配置的 AI 服务提供列出的 JSON 和结果格式，禁用工具。审核材料和平台档案中可能包含项目名称、设备参数与文件标识，确认允许传给该服务后再批准。未批准不得进入下一阶段。审计循环最多三轮，只有审计不通过时才修订，定时不一致或超限则停止。交付仅限本地文件，禁止设备输出。
 
 ## 依赖
 
 - `com.himind.skill.video-motion-authoring >= 1.8.0`
 - `com.himind.media-toolkit >= 1.4.0`
-- `com.himind.iostudio >= 1.1.1`
-- `com.himind.motion-composer >= 1.2.0`
+- `com.himind.iostudio >= 1.1.2`
+- `com.himind.motion-composer >= 1.2.1`
 - `com.himind.media-ai` 可选
 
 本地开发仍应先构建并安装 Plugin，再启用 Skill/Workflow；`required` 不得改成可选绕过预检。

@@ -37,6 +37,8 @@ type extensionsIndex struct {
 	DefaultBranch              string                    `json:"default_branch"`
 	DefaultDistributionTargets []string                  `json:"default_distribution_targets"`
 	Extensions                 []extensionsIndexEntry    `json:"extensions"`
+	RetiredSkills              []string                  `json:"retired_skill_ids"`
+	RetiredPlugins             []string                  `json:"retired_plugin_ids"`
 	FeaturePacks               []catalogtool.FeaturePack `json:"feature_packs"`
 }
 
@@ -165,7 +167,7 @@ func RepoCheck(root string) error {
 	if err := validateCatalog(root, seenKinds); err != nil {
 		return err
 	}
-	if err := validateFeaturePacks(root, value.FeaturePacks, seenKinds); err != nil {
+	if err := validateFeaturePacks(root, value.FeaturePacks, seenKinds, append(value.RetiredSkills, value.RetiredPlugins...)...); err != nil {
 		return err
 	}
 	ids := make([]string, 0, len(seenIDs))
@@ -186,7 +188,7 @@ func RepoCheck(root string) error {
 // 来源时把同 id 的包判成来源冲突，所以它属于仓库自洽的一部分。历史实现把官方仓的
 // 能力包硬编码进索引构建，任何扩展仓全量重建索引都会被注入一次，这里把它改成由
 // 各仓 extensions.json 显式声明，并在门禁里卡住跨仓引用与索引漂移。
-func validateFeaturePacks(root string, declared []catalogtool.FeaturePack, kinds map[string]string) error {
+func validateFeaturePacks(root string, declared []catalogtool.FeaturePack, kinds map[string]string, retired ...string) error {
 	seen := map[string]bool{}
 	for _, pack := range declared {
 		if strings.TrimSpace(pack.ID) == "" || strings.TrimSpace(pack.Name) == "" {
@@ -206,11 +208,19 @@ func validateFeaturePacks(root string, declared []catalogtool.FeaturePack, kinds
 	if err != nil {
 		return fmt.Errorf("%s: %w", catalogPath, err)
 	}
-	expected, err := canonicalPacks(declared)
+	actualPacks := index.FeaturePacks
+	before := len(index.AllEntries())
+	if err := index.ApplyAvailability(declared, retired); err != nil {
+		return err
+	}
+	if len(index.AllEntries()) != before {
+		return fmt.Errorf("%s 仍含退役项或其必需依赖，重新构建索引", catalogPath)
+	}
+	expected, err := canonicalPacks(index.FeaturePacks)
 	if err != nil {
 		return err
 	}
-	actual, err := canonicalPacks(index.FeaturePacks)
+	actual, err := canonicalPacks(actualPacks)
 	if err != nil {
 		return err
 	}

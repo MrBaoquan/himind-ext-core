@@ -100,6 +100,10 @@ func startJob(ctx context.Context, input JobStartInput) (map[string]any, error) 
 }
 
 func retryJob(ctx context.Context, jobID string) (map[string]any, error) {
+	return retryRecordedJob(ctx, jobID, startJob)
+}
+
+func retryRecordedJob(ctx context.Context, jobID string, launch func(context.Context, JobStartInput) (map[string]any, error)) (map[string]any, error) {
 	record, err := loadJob(jobID)
 	if err != nil {
 		return nil, err
@@ -112,7 +116,7 @@ func retryJob(ctx context.Context, jobID string) (map[string]any, error) {
 	input.DestDir = record.DestDir
 	// 重试时覆盖同名产物，避免旧文件被当作“已完成”而跳过下载。
 	input.Overwrite = true
-	result, err := startJob(ctx, input)
+	result, err := launch(ctx, input)
 	if err != nil {
 		return nil, err
 	}

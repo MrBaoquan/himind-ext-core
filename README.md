@@ -1,5 +1,7 @@
 # HiMind Extensions
 
+[为开源热榜和每日工作日志选择本机模型](docs/workflow-models.md)
+
 马宝全维护的 HiMind Agent 插件、Skill 与 Workflow 源码仓库。仓库统一版本控制和协作入口，每个扩展仍独立版本化、构建、测试和发布。
 
 本仓只维护一个 [扩展创作 Skill](skills/extension-authoring/SKILL.md)，包内按需读取插件、技能、工作流指南及共用规范。三类创作共用候选和提审流程，仍按类型校验和测试。执行工具 `com.himind.extension-development-tools` 随 Agent 内置发布，不作为外置依赖安装。
@@ -7,6 +9,8 @@
 创作者从 AI 对话开始，按[扩展 AI 开发规范](docs/extension-authoring-guide.md)选择源码仓、类型和验证路径。Help v2 的三类源码支持与客户端现场验收分开标注，不凭相同版本号推断已部署。
 
 仓库校验的字段长度以 `tooling/metaguide` 为准；命名、分类、依赖和分发规则见包内[共用规范](skills/extension-authoring/references/conventions.md)。`extension.environment.preflight` 检查所选类型的工具链就绪状态。原四个创作 Skill 已退役，`extensions.json` 的 `retired_skill_ids` 防止其历史 Release 被重建进公开目录。
+
+[双源维护与验收](docs/extension-ecosystem.md) 说明通用能力与行业流程的分工、共享步骤校验、开发版联动和退役检查。
 
 ## 内置插件与外部扩展
 

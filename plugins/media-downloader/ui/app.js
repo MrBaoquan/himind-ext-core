@@ -1010,7 +1010,7 @@
       if (!runtimeReady) hint.textContent = '下载运行时尚未就绪，请先在“运行时与诊断”中检查或安装。';
       else if (!media) hint.textContent = '先粘贴链接并解析，确认保存位置后即可开始下载。';
       else if (state.runtime && state.runtime.downloads_writable === false) hint.textContent = '系统下载目录当前不可写，任务会自动回退到插件下载目录。';
-      else hint.textContent = media.is_playlist ? '将按播放列表创建受控任务，超出条目上限的部分不会下载。' : '确认保存位置后即可开始下载。';
+      else hint.textContent = media.is_playlist ? '将按播放列表创建受控任务，超出条目上限的部分不会下载。' : '这是单作品，请在媒体资源库的采集入口添加。';
     }
     if (el('overview-dest')) {
       el('overview-dest').textContent = dest;
@@ -1021,7 +1021,7 @@
 
   function updateStartState() {
     const runtimeReady = !!state.runtime && (state.runtime.state === 'ready' || state.runtime.state === 'outdated');
-    const ready = mediaMatchesInput() && runtimeReady && !state.pendingProbe && !state.startingJob;
+    const ready = mediaMatchesInput() && state.media?.is_playlist && runtimeReady && !state.pendingProbe && !state.startingJob;
     if (el('start-button')) el('start-button').disabled = !ready;
   }
 
@@ -1049,7 +1049,7 @@
     state.media = null;
     state.mediaInput = '';
     el('url').value = '';
-    el('playlist').checked = false;
+    el('playlist').checked = true;
     el('audio-only').checked = false;
     el('overwrite').checked = false;
     el('quality').value = state.settings.defaultQuality;
@@ -1092,6 +1092,10 @@
 
   async function startDownload() {
     if (state.startingJob) return;
+    if (state.media && !state.media.is_playlist) {
+      toast('单作品请在媒体资源库采集。', 'warn');
+      return;
+    }
     if (!mediaMatchesInput()) {
       toast('请先解析链接，确认媒体信息。', 'warn');
       return;
@@ -1813,6 +1817,7 @@
         detailRow('格式', job.format_id || '自动') +
         detailRow('仅音频', job.audio_only ? '是' : '否') +
         detailRow('覆盖同名', job.overwrite ? '是' : '否') +
+        (job.playlist_index ? detailRow('当前条目', String(job.playlist_index) + (job.playlist_count ? ' / ' + job.playlist_count : '')) : '') +
         detailRow('播放列表', job.playlist ? '是，最多 ' + (job.max_items || '—') + ' 项' : '否') +
         detailRow('字幕', Array.isArray(job.subtitles) && job.subtitles.length ? job.subtitles.join('、') : '无') +
         detailRow('单文件限制', job.max_bytes ? formatBytes(job.max_bytes) : '默认') +

@@ -37,6 +37,7 @@ checksums.sha256
 .himind/material/
 # 长任务驱动的跨会话状态，属于本机运行状态。
 .himind/long-tasks/
+/.himind/skills.lock.json
 # Skill 工作区同步生成的各客户端投影目录，不进入扩展源码仓。
 skills/*/.agents/
 skills/*/.agent/
@@ -74,3 +75,17 @@ node_modules/
 # 本机手工快照（插件/技能移除前的一次性归档，含二进制），属于本机状态，不进入扩展源码仓。
 # 需要长期留存的源码应走 Git 历史或独立的备份仓，不在这里堆压缩包。
 backups/
+
+# Agent 在源根构建后自动生成的客户端投影。技能源码统一在 skills/。
+/.agent/skills/
+/.agents/skills/
+/.claude/skills/
+/.cline/skills/
+/.codebuddy/skills/
+/.cursor/skills/
+/.gemini/skills/
+/.github/skills/
+/.kiro/skills/
+/.opencode/skills/
+/.workbuddy/skills/
+/.zcode/skills/

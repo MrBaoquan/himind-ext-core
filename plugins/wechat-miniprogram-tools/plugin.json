@@ -9,8 +9,8 @@
     "collaboration-delivery"
   ],
   "description": "提供微信小程序/小游戏的 CI 交付、开发者工具控制、自动化、调试与云开发能力。",
-  "release_notes": "CI 可在上传前核验小程序产物中的测试后端，区分平台接收与体验访问验收。",
-  "version": "0.4.3",
+  "release_notes": "为托管存储载荷分配独立版本，通用交付和展馆预设共用同一 CI 工具。",
+  "version": "0.4.4",
   "capability_namespace": "wechat.miniprogram",
   "distribution_targets": [
     "workbench",
@@ -126,11 +126,21 @@
           "test_backend": {
             "type": "object",
             "properties": {
-              "runtime_artifact": {"type": "string"},
-              "expected_url": {"type": "string"},
-              "production_url": {"type": "string"}
+              "runtime_artifact": {
+                "type": "string"
+              },
+              "expected_url": {
+                "type": "string"
+              },
+              "production_url": {
+                "type": "string"
+              }
             },
-            "required": ["runtime_artifact", "expected_url", "production_url"],
+            "required": [
+              "runtime_artifact",
+              "expected_url",
+              "production_url"
+            ],
             "additionalProperties": false
           },
           "venue": {
@@ -398,7 +408,9 @@
           },
           "install_mode": {
             "type": "string",
-            "enum": ["npm_ci"]
+            "enum": [
+              "npm_ci"
+            ]
           },
           "package_manager": {
             "type": "string",
@@ -526,11 +538,21 @@
           "test_backend": {
             "type": "object",
             "properties": {
-              "runtime_artifact": {"type": "string"},
-              "expected_url": {"type": "string"},
-              "production_url": {"type": "string"}
+              "runtime_artifact": {
+                "type": "string"
+              },
+              "expected_url": {
+                "type": "string"
+              },
+              "production_url": {
+                "type": "string"
+              }
             },
-            "required": ["runtime_artifact", "expected_url", "production_url"],
+            "required": [
+              "runtime_artifact",
+              "expected_url",
+              "production_url"
+            ],
             "additionalProperties": false
           },
           "venue": {

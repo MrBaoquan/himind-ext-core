@@ -7,14 +7,14 @@
     "content-production",
     "visual-design"
   ],
-  "version": "1.0.0",
+  "version": "1.0.1",
   "scope": "organization",
   "distribution_targets": [
     "workbench",
     "github"
   ],
   "description": "把展陈脚本转成可复位的观众体验并验证现场路径，设计或验收互动展项时使用。",
-  "release_notes": "首个版本：观众路径、体验状态、复位与现场证据规则。",
+  "release_notes": "展项通用方法独立于 Web、Unity 和 AndX 实施路线。",
   "min_agent_version": "0.3.47",
   "supported_clients": [
     "agent-skills"

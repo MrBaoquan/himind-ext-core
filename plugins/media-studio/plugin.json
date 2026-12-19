@@ -8,8 +8,8 @@
     "content-production"
   ],
   "description": "把生图组织成可复现的交付：固化风格包、按矩阵批量出图、为每个产物留下生成血缘，并对已有素材按描述改图。",
-  "release_notes": "首个版本：风格包、矩阵批量生成、生成血缘与改图入口。",
-  "version": "0.1.0",
+  "release_notes": "同步批次新增最小审核清单和 SHA-256 回执，原图、路径与提示词保留在本地作业中。",
+  "version": "0.1.1",
   "entry": "bin/media-studio.exe",
   "runtime": "process-jsonrpc-stdio",
   "storage": "managed-v1",

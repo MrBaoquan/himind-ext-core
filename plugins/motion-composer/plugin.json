@@ -8,8 +8,8 @@
     "system-device"
   ],
   "description": "在动作意图与 IOStudio 构建之间解析平台能力并审计失重、动态范围、门控、片尾复位与三档一致性。",
-  "release_notes": "1.2.0：增加平台能力解析，按具体 IOUI 轴能力标注 exact/approximate/unsupported。",
-  "version": "1.2.0",
+  "release_notes": "独立标识托管存储载荷，便于视频动作工作流精确校验。",
+  "version": "1.2.1",
   "entry": "bin/motion-composer.exe",
   "runtime": "process-jsonrpc-stdio",
   "storage": "managed-v1",

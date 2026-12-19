@@ -7,14 +7,14 @@
     "visual-design",
     "content-production"
   ],
-  "version": "0.1.0",
+  "version": "0.1.1",
   "distribution_targets": [
     "workbench",
     "github"
   ],
   "scope": "organization",
   "description": "用媒体创作工具把生成做成可复现的交付：选风格包、控制矩阵规模、先小样再放量、按生成血缘追溯与续改；当用户要求批量出图、统一素材风格或改某张图时使用。",
-  "release_notes": "首个版本：风格包选择、矩阵规模控制、小样验证、改图与故障排查。",
+  "release_notes": "资源库管理素材和来源，矩阵创作保留配方与失败单元重跑。",
   "min_agent_version": "0.3.47",
   "supported_clients": [
     "agent-skills"
@@ -67,6 +67,18 @@
       "required": false,
       "min_version": "0.1.0",
       "provider": "com.himind.media-studio"
+    },
+    {
+      "id": "media-library.asset.lineage",
+      "required": false,
+      "min_version": "2.18.18",
+      "provider": "com.himind.media-library"
+    },
+    {
+      "id": "media-library.generation.get",
+      "required": false,
+      "min_version": "2.18.18",
+      "provider": "com.himind.media-library"
     }
   ],
   "plugin_dependencies": [
@@ -74,6 +86,11 @@
       "plugin_id": "com.himind.media-studio",
       "required": true,
       "min_version": "0.1.0"
+    },
+    {
+      "plugin_id": "com.himind.media-library",
+      "required": false,
+      "min_version": "2.18.18"
     }
   ],
   "risk_summary": "批量生成会调用本机已配置的生图服务并产生费用：矩阵上限 36 张，先小样后放量；改图会先复制工作区外素材到工作区内；不接收任意 URL、不读取凭据、不在工作区外写入。",

@@ -130,6 +130,7 @@ type Runtime struct {
 	ModelFallbacks []string `json:"model_fallbacks,omitempty"`
 	// InputArtifacts lists upstream artifacts delivered to the step as local file paths.
 	InputArtifacts []string `json:"input_artifacts,omitempty"`
+	OutputArtifact string   `json:"output_artifact,omitempty"`
 	TimeoutSeconds uint64   `json:"timeout_seconds,omitempty"`
 }
 
@@ -780,6 +781,18 @@ func validateSteps(steps []Step, stepIDs map[string]bool, manifest Manifest) err
 			// （见 Agent 侧 workflow::runtime 的字段契约），模型不需要再用文件工具去读。
 			// 历史上这里按「input_artifacts 必然是文件路径、必须靠工具读」假设拒绝过，
 			// 会让「无工具 + 上下文注入」这种更安全的形态无法表达。
+			if out := step.Runtime.OutputArtifact; out != "" {
+				matched := false
+				for _, artifact := range manifest.Artifacts {
+					if artifact.ID == out && artifact.Validation == "strict" && artifact.Schema != "" && artifact.Schema == step.Runtime.ResultSchema {
+						matched = true
+						break
+					}
+				}
+				if !matched {
+					return fmt.Errorf("workflow runtime step %s output_artifact %s must match a strict declared result schema", step.ID, out)
+				}
+			}
 			seenArtifacts := map[string]bool{}
 			for _, artifactID := range step.Runtime.InputArtifacts {
 				if strings.TrimSpace(artifactID) == "" {

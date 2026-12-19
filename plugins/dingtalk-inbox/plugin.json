@@ -1,14 +1,14 @@
 {
   "id": "com.himind.dingtalk-inbox",
-  "name": "钉钉待办清单工具",
+  "name": "钉钉消息来源",
   "author": "马宝全",
   "categories": [
     "collaboration-delivery",
     "data-automation"
   ],
-  "description": "从钉钉的 @我 消息、待办、审批、听记、日志与日程里挖出需要我处理的事项，整理成可读清单。",
-  "release_notes": "为实时消息保留可核对的同会话引用和发言者。",
-  "version": "0.5.5",
+  "description": "为个人工作台提供消息来源、身份授权、反馈采集与经确认的回复。事项处理状态由工作台统一维护。",
+  "release_notes": "在个人工作台提供钉钉来源视图，按会话与消息去重，区分回复状态和事项状态。",
+  "version": "0.5.6",
   "capability_namespace": "dingtalk",
   "distribution_targets": [
     "workbench",
@@ -61,8 +61,8 @@
     "views": [
       {
         "id": "dingtalk-inbox.inbox",
-        "title": "钉钉待办清单",
-        "short_title": "钉钉待办",
+        "title": "钉钉消息来源",
+        "short_title": "钉钉来源",
         "icon": "dashboard",
         "quick_access": true,
         "order": 55,
@@ -99,12 +99,31 @@
       "input_schema": {
         "type": "object",
         "properties": {
-          "kind": {"type": "string", "enum": ["account", "group", "person", "direct"]},
-          "query": {"type": "string", "maxLength": 80},
-          "cursor": {"type": "string", "maxLength": 512},
-          "peer_id": {"type": "string", "maxLength": 512}
+          "kind": {
+            "type": "string",
+            "enum": [
+              "account",
+              "group",
+              "person",
+              "direct"
+            ]
+          },
+          "query": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "cursor": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "peer_id": {
+            "type": "string",
+            "maxLength": 512
+          }
         },
-        "required": ["kind"],
+        "required": [
+          "kind"
+        ],
         "additionalProperties": false
       }
     },

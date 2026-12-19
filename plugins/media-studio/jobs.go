@@ -7,6 +7,7 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -61,6 +62,44 @@ type jobRecord struct {
 	Error         string     `json:"error,omitempty"`
 	CreatedAt     string     `json:"created_at"`
 	UpdatedAt     string     `json:"updated_at"`
+}
+
+// reviewReceipt keeps the private mapping in the job record. The review
+// model receives opaque cell identifiers and geometry, never local paths, prompts,
+// service parameters, filenames, source bytes or provider error bodies.
+func reviewReceipt(job jobRecord) (map[string]any, error) {
+	files := make([]map[string]any, 0)
+	for _, item := range job.Items {
+		if item.State != itemStateSucceeded {
+			continue
+		}
+		for i, file := range item.Files {
+			files = append(files, map[string]any{
+				"asset_id": fmt.Sprintf("cell-%d-%d", item.Index, i), "style_id": item.StyleID,
+				"size": item.Size, "width": file.Width, "height": file.Height,
+			})
+		}
+	}
+	if len(files) == 0 {
+		return nil, fmt.Errorf("作业没有可审核素材")
+	}
+	body, err := json.Marshal(map[string]any{"job_id": job.ID, "state": job.State, "file_count": len(files), "failed": job.Failed, "files": files})
+	if err != nil {
+		return nil, err
+	}
+	dir, err := dataSub("workflow-reviews")
+	if err != nil {
+		return nil, err
+	}
+	path, err := filepath.Abs(filepath.Join(dir, job.ID+".json"))
+	if err != nil {
+		return nil, err
+	}
+	if err := os.WriteFile(path, body, 0600); err != nil {
+		return nil, err
+	}
+	return map[string]any{"artifact_id": "media-kit-batch", "artifact_type": "media_kit_batch", "name": "矩阵生成结果", "uri": path,
+		"sha256": fmt.Sprintf("%x", sha256.Sum256(body)), "size_bytes": len(body)}, nil
 }
 
 // batchPlan 是已展开、已校验的执行计划：作业只负责跑，不再改语义。

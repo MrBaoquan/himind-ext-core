@@ -19,7 +19,7 @@ const (
 	capAudit           = "motion.composer.audit"
 	capCompare         = "motion.composer.compare"
 	capPlatformResolve = "motion.composer.platform.resolve"
-	version            = "1.2.0"
+	version            = "1.2.1"
 )
 
 type service struct{}

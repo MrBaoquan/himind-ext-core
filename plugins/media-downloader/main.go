@@ -2,6 +2,5 @@ package main
 
 import "github.com/MrBaoquan/himind-extensions/internal/mediadownload"
 
-// The legacy executable keeps its protocol and data identity while both products
-// use the same tested transfer implementation.
+// Playlist jobs keep their own data and use the shared transfer implementation.
 func main() { mediadownload.RunCLI() }

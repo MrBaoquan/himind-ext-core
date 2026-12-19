@@ -30,7 +30,8 @@
             "interval_ms": 7000
           },
           "hint": "按兴趣创建 1–4 个采集组；每组选择多个标签。跨组重复标签只查询一次，总查询数不超过 24。",
-          "span": "full"
+          "span": "full",
+          "required": true
         },
         {
           "id": "languages",
@@ -92,9 +93,10 @@
         },
         {
           "id": "report_date",
-          "label": "报告日期",
+          "label": "归档日期（可选）",
           "type": "text",
-          "placeholder": "留空取当天 YYYY-MM-DD"
+          "placeholder": "留空取当天 YYYY-MM-DD",
+          "hint": "定时运行请留空，每次自动使用当天日期。"
         }
       ]
     }

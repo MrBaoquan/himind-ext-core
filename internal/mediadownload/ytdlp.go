@@ -363,7 +363,7 @@ func buildDownloadArgs(input JobStartInput, destination string, ffmpegAvailable 
 	args := []string{
 		"--no-config", "--no-config-locations", "--no-cookies",
 		"--newline", "--progress",
-		"--progress-template", "download:%(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s|%(progress.downloaded_bytes)s|%(progress.total_bytes_estimate)s",
+		"--progress-template", "download:download:%(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s|%(progress.downloaded_bytes)s|%(progress.total_bytes_estimate)s|%(info.playlist_index)s|%(info.playlist_count)s",
 		"--socket-timeout", "15",
 		"--retries", "3",
 		"--fragment-retries", "3",
@@ -400,6 +400,22 @@ func buildDownloadArgs(input JobStartInput, destination string, ffmpegAvailable 
 		}
 	}
 	return append(args, strings.TrimSpace(input.URL)), nil
+}
+
+func playlistPosition(line string) (int, int) {
+	fields := strings.Split(strings.TrimSpace(line), "|")
+	if len(fields) != 7 {
+		return 0, 0
+	}
+	index, err := strconv.Atoi(strings.TrimSpace(fields[5]))
+	if err != nil || index < 1 || index > maxMaxItems {
+		return 0, 0
+	}
+	count, err := strconv.Atoi(strings.TrimSpace(fields[6]))
+	if err != nil || count < index {
+		return index, 0
+	}
+	return index, count
 }
 
 func parseProgressLine(line string) (progress float64, downloaded int64, total int64, speed string, eta string, ok bool) {

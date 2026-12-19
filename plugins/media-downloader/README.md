@@ -1,6 +1,6 @@
-# 媒体下载工具
+# 播放列表下载
 
-把公开网页中的在线音视频、字幕和播放列表下载到系统下载文件夹或用户指定的本机目录，并记录来源、格式、摘要和 yt-dlp 版本。
+新任务仅接受明确上限的播放列表。单作品由媒体资源库采集。历史记录按原任务 ID 查询、取消或重试。
 
 ## 桌面界面
 
@@ -16,7 +16,7 @@ Ctrl+N 新建下载，Ctrl+F / Ctrl+K 搜索任务，F5 / Ctrl+R 刷新数据，
 - `media.downloader.runtime.install`：安装固定版本的 yt-dlp 运行时。
 - `media.downloader.info.get`：解析链接并返回格式、字幕和条目摘要。
 - `media.downloader.site.status`、`media.downloader.site.connect`、`media.downloader.site.disconnect`：查看、连接和断开抖音官网会话，接口不接收或返回 Cookie。
-- `media.downloader.job.start`：创建受控下载任务。
+- `media.downloader.job.start`：仅创建播放列表任务，传入 playlist=true 和 max_items。
 - `media.downloader.job.status`：查询任务进度和产物。
 - `media.downloader.job.cancel`：取消任务。
 - `media.downloader.job.list`：分页、筛选并汇总任务记录。

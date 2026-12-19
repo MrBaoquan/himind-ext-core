@@ -187,7 +187,7 @@
     },
     {
       "id": "delivery",
-      "title": "输出与续跑",
+      "title": "本地文件交付",
       "fields": [
         {
           "id": "output_dir",
@@ -195,57 +195,11 @@
           "type": "text",
           "required": true,
           "placeholder": "相对工作区，例如 motion-runs\\feiyue\\ydl"
-        },
-        {
-          "id": "behavior_timeline_path",
-          "label": "已有行为时间线",
-          "type": "text",
-          "placeholder": "从“从动作意图继续”入口使用"
-        },
-        {
-          "id": "motion_intent_path",
-          "label": "已有动作意图",
-          "type": "text",
-          "placeholder": "从“从动作意图继续”入口使用"
-        },
-        {
-          "id": "motion_spec_set_path",
-          "label": "已有三档规格集",
-          "type": "text",
-          "placeholder": "从规格或构建入口使用"
-        },
-        {
-          "id": "platform_binding_path",
-          "label": "已有平台映射",
-          "type": "text",
-          "placeholder": "从规格入口使用"
-        },
-        {
-          "id": "motion_audit_set_path",
-          "label": "已有质量审计",
-          "type": "text",
-          "placeholder": "从构建入口使用"
-        },
-        {
-          "id": "delivery_manifest_path",
-          "label": "已有交付清单",
-          "type": "text",
-          "placeholder": "从现场确认入口使用"
-        },
-        {
-          "id": "field_notes",
-          "label": "现场备注",
-          "type": "textarea",
-          "placeholder": "动作同步、失重感、舒适度、风速、香氛和机械风险"
         }
       ]
     }
   ],
   "actions": [
-    "analyze_video",
-    "from_intent",
-    "from_specs",
-    "build_only",
-    "review_delivery"
+    "analyze_video"
   ]
 }

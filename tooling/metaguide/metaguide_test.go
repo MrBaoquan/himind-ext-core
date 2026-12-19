@@ -239,3 +239,10 @@ func TestUndeclaredCapabilityReferencesSkipsWithoutAnchors(t *testing.T) {
 		t.Fatalf("无锚点时应跳过，实际 %v", missing)
 	}
 }
+
+func TestUndeclaredCapabilityReferencesDistinguishesURLHost(t *testing.T) {
+	missing := UndeclaredCapabilityReferences("parentOrigin=https://andx.example.com/u/ andx.bridge.test", []string{"andx.bridge.preview"}, nil)
+	if len(missing) != 1 || missing[0] != "andx.bridge.test" {
+		t.Fatal(missing)
+	}
+}

@@ -12,19 +12,13 @@
 | `ui.planner` | 合并重复问题，分配稳定 task id、负责角色、文件范围、验收与验证条件 |
 | `ui.implementer.ia` / `.craft` / `.a11y` / `.shared` | 只执行用户批准计划中分配给自己的 task id |
 | `ui.verifier` | 独立运行检查，并按 task id 逐项核对差异和验收条件 |
-| `ui.guard` | 无工具，只根据批准计划、实施回执、验证报告核对 task id 完成情况 |
+| `ui.guard` | 只读，只根据批准计划、实施回执、验证报告核对 task id 完成情况 |
 
 确认卡直接展示 PLAN 输出中的摘要和任务明细。批准事件绑定 PLAN 的不可变运行输出；拒绝则不进入优化。确认后的计划经父步骤上下文传给每个委派子运行；Loop 反馈也会带入下一轮。任务类别分支顺序执行，因为它们共享同一工作树。验证分支可并行只读。任何计划项未被验证通过，GATE 都不得返回通过。
 
 ## 运行环境
 
-默认使用 `himind.builtin`。启动时可为 POLISH 委派步骤选择 `himind.builtin`、已接入的 `acp.*` 或包声明的其它 provider，并输入对应模型别名：
-
-- HiMind 路由：`himind:<service_id>:<model>`
-- ACP 会话模型：`acp:<provider>:<model>`
-- Codex / GitHub Copilot CLI：`cli:codex:<model>` / `cli:github-copilot:<model>`
-
-审查与无工具守门仍固定内置 Runtime，以保持隔离边界。外部 ACP 是否能访问工作区取决于该客户端实现；ACP 工具权限由其 profile 策略控制。
+默认由 Agent 按可用执行器选路。运行前逐段确认，只读阶段不能写入。优化循环审批同时覆盖表单指定的轮数。计划和验收只核对授权证据。打磨客户端可在表单里单独选择，也可填写与该客户端对应的逻辑模型别名。
 
 ## 判据与验证
 

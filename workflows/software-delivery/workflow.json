@@ -1,15 +1,15 @@
 {
   "schema_version": "workflow_package.v1",
   "id": "com.himind.workflow.software-delivery",
-  "version": "1.1.3",
+  "version": "1.1.4",
   "distribution_targets": [
     "workbench",
     "github"
   ],
   "name": "软件交付（多角色）",
-  "description": "从需求分析到 PR 准备的多角色交付流程：分析、实现、测试修复循环、代码审查、人工批准后交付。",
-  "release_notes": "1.1.3：迁入扩展源维护，并声明 Claude、Codex、OpenCode 可选执行器；保留并行测试与审查及内置执行器工具策略。",
-  "min_agent_version": "0.3.90",
+  "description": "从需求到 PR 草稿。批准后实施，测试修复完成后再只读审查。发布由人工另行确认。",
+  "release_notes": "测试修复和只读审查分开审批，沿用专家验收项与 Mission 恢复点，交付只生成草稿。",
+  "min_agent_version": "0.3.95",
   "local_requirements": {
     "platform": "windows",
     "required_tools": []
@@ -39,18 +39,12 @@
     {
       "id": "reviewed",
       "at_step": "QUALITY-GATE",
-      "label": "审查通过",
-      "produces": [
-        "review-report"
-      ]
+      "label": "审查通过"
     },
     {
       "id": "pr_ready",
       "at_step": "PREPARE-PR",
-      "label": "PR 说明就绪",
-      "produces": [
-        "pr-draft"
-      ]
+      "label": "PR 说明就绪"
     }
   ],
   "default_exitpoint": "pr_ready",
@@ -58,28 +52,28 @@
   "roles": {
     "software.analyst": {
       "label": "需求分析",
-      "brief": "你是需求分析角色。只梳理要做什么、字段口径与歧义点，不写实现代码。产出要让实现者能直接开始，不要复述原始需求。",
+      "brief": "你是需求分析角色。只梳理要做什么、字段口径与歧义点，不写实现代码。产出要让实现者能直接开始，不要复述原始需求。\n【专家方法】com.himind.expert.product-designer · com.himind.skill.product-requirements。按本阶段权限和输出格式，从以下验收项选取相关证据。目标与范围、需求与验收追踪、假设及待决问题。若由 Mission 发起，沿用其分工、任务标识和恢复点，只回传本步骤结果，不另建协作任务。",
       "tool_policy": "default"
     },
     "software.implementer": {
       "label": "实现",
-      "brief": "你是实现角色。只改达成目标所需的代码，不做顺带重构。完成后说明改了哪些文件、为什么改。",
+      "brief": "你是实现角色。只改达成目标所需的代码，不做顺带重构。完成后说明改了哪些文件、为什么改。\n【专家方法】com.himind.expert.software-engineer · com.himind.skill.engineering-delivery。按本阶段权限和输出格式，从以下验收项选取相关证据。行为变化与根因、变更文件及候选、验证结果、风险与恢复。若由 Mission 发起，沿用其分工、任务标识和恢复点，只回传本步骤结果，不另建协作任务。",
       "tool_policy": "default"
     },
     "software.verifier": {
       "label": "测试",
-      "brief": "你是测试角色。运行真实测试并读取真实输出；失败就定位并修复再重跑，直到通过或用完轮次。不得修改断言来迁就实现。",
+      "brief": "你是测试角色。运行真实测试并读取真实输出；失败就定位并修复再重跑，直到通过或用完轮次。不得修改断言来迁就实现。\n【专家方法】com.himind.expert.quality-engineer · com.himind.skill.quality-verification。按本阶段权限和输出格式，从以下验收项选取相关证据。候选与质量结论、风险验证矩阵、缺陷及证据、未覆盖与复测。若由 Mission 发起，沿用其分工、任务标识和恢复点，只回传本步骤结果，不另建协作任务。",
       "tool_policy": "default"
     },
     "software.reviewer": {
       "label": "代码审查",
-      "brief": "你是代码审查角色。只依据 diff 与测试结果判断，不采信实现方的自述。发现问题给出具体位置与修改建议。",
-      "tool_policy": "none"
+      "brief": "你是代码审查角色。只依据 diff 与测试结果判断，不采信实现方的自述。发现问题给出具体位置与修改建议。\n【专家方法】com.himind.expert.technical-architect · com.himind.skill.architecture-method。按本阶段权限和输出格式，从以下验收项选取相关证据。边界与质量属性、方案及接口决策、迁移恢复与验证。若由 Mission 发起，沿用其分工、任务标识和恢复点，只回传本步骤结果，不另建协作任务。",
+      "tool_policy": "default"
     },
     "software.delivery": {
       "label": "交付",
-      "brief": "你是交付角色。整理变更摘要、验证证据与回滚说明；创建 PR 属于外部写操作，必须由人工确认后再执行。",
-      "tool_policy": "none"
+      "brief": "你是交付角色。整理变更摘要、验证证据与回滚说明；创建 PR 属于外部写操作，必须由人工确认后再执行。\n【专家方法】com.himind.expert.software-engineer · com.himind.skill.engineering-delivery。按本阶段权限和输出格式，从以下验收项选取相关证据。行为变化与根因、变更文件及候选、验证结果、风险与恢复。若由 Mission 发起，沿用其分工、任务标识和恢复点，只回传本步骤结果，不另建协作任务。",
+      "tool_policy": "default"
     }
   },
   "dependencies": {
@@ -91,18 +85,20 @@
   "steps": [
     {
       "id": "ANALYZE",
-      "title": "梳理需求与验收标准",
+      "title": "只读 · 梳理需求与验收标准",
       "kind": "runtime",
       "execution_mode": "sync",
       "role_id": "software.analyst",
       "risk_level": "read_only",
       "runtime": {
         "provider": "auto",
-        "prompt": "阅读需求并产出：要实现什么、验收标准、歧义点清单。不要开始写代码。",
+        "prompt": "阅读需求并产出：要实现什么、验收标准、歧义点清单。不要开始写代码。 仅使用本次授权范围的证据，禁止写文件、提交、发布或调用外部业务接口。",
         "tool_policy": "default",
-        "timeout_seconds": 900
+        "timeout_seconds": 900,
+        "workspace_path": "input.workspace_root"
       },
-      "input": {}
+      "input": {},
+      "approval_required": true
     },
     {
       "id": "CONFIRM",
@@ -118,7 +114,7 @@
     },
     {
       "id": "IMPLEMENT",
-      "title": "实现",
+      "title": "工作区写入 · 实现",
       "kind": "runtime",
       "execution_mode": "long_running",
       "role_id": "software.implementer",
@@ -127,67 +123,71 @@
         "provider": "auto",
         "prompt": "按已确认的需求实现改动。完成后列出改动的文件与理由。",
         "tool_policy": "default",
-        "timeout_seconds": 3600
+        "timeout_seconds": 3600,
+        "workspace_path": "input.workspace_root"
       },
       "input": {},
       "depends_on": [
         "CONFIRM"
-      ]
+      ],
+      "approval_required": true
+    },
+    {
+      "id": "TEST",
+      "title": "工作区测试与修复",
+      "role_id": "software.verifier",
+      "runtime": {
+        "provider": "auto",
+        "prompt": "只运行确认过的定向测试命令，不触发全量测试。失败时在批准的范围内定位并修复，遵守输入的修复轮次上限，最多三轮。无法验证或修复时返回 passed=false。",
+        "tool_policy": "default",
+        "timeout_seconds": 3600,
+        "workspace_path": "input.workspace_root"
+      },
+      "kind": "runtime",
+      "execution_mode": "long_running",
+      "risk_level": "local_write",
+      "depends_on": [
+        "IMPLEMENT"
+      ],
+      "approval_required": true
     },
     {
       "id": "QUALITY-GATE",
-      "title": "测试与审查（并行）",
-      "kind": "delegate",
-      "execution_mode": "long_running",
-      "role_id": "",
-      "risk_level": "local_write",
-      "delegate": {
-        "min_succeeded": 2,
-        "branches": [
-          {
-            "id": "TEST",
-            "title": "运行测试并修复失败",
-            "role_id": "software.verifier",
-            "runtime": {
-              "provider": "auto",
-              "prompt": "运行测试。全部通过则输出 passed=true；失败则定位根因并修复后重跑，最多三轮。不要为了让测试通过而改断言。",
-              "tool_policy": "default",
-              "timeout_seconds": 3600
-            }
-          },
-          {
-            "id": "AUDIT",
-            "title": "代码审查",
-            "role_id": "software.reviewer",
-            "runtime": {
-              "provider": "himind.builtin",
-              "prompt": "审查本次改动。只依据代码与测试结果判断，不采信实现方的描述。列出问题与建议。",
-              "tool_policy": "none",
-              "timeout_seconds": 1800
-            }
-          }
-        ]
+      "title": "只读审查改动与测试证据",
+      "role_id": "software.reviewer",
+      "runtime": {
+        "provider": "auto",
+        "prompt": "审查本次改动。只依据代码与测试结果判断，不采信实现方的描述。列出问题与建议。 只读核对，未验证、测试失败或仍有阻断问题时必须返回 passed=false。 仅使用本次授权范围的证据，禁止写文件、提交、发布或调用外部业务接口。",
+        "tool_policy": "default",
+        "timeout_seconds": 1800,
+        "workspace_path": "input.workspace_root"
       },
+      "kind": "runtime",
+      "execution_mode": "long_running",
+      "risk_level": "read_only",
       "depends_on": [
-        "IMPLEMENT"
-      ]
+        "TEST"
+      ],
+      "approval_required": true
     },
     {
       "id": "PREPARE-PR",
-      "title": "准备 PR 说明",
+      "title": "只读 · 准备 PR 说明",
       "kind": "runtime",
       "execution_mode": "sync",
       "role_id": "software.delivery",
-      "risk_level": "local_write",
+      "risk_level": "read_only",
       "runtime": {
-        "provider": "himind.builtin",
-        "prompt": "整理变更摘要、验证证据（测试结果）与回滚说明，形成 PR 描述草稿。不要创建 PR。",
-        "tool_policy": "none",
-        "timeout_seconds": 900
+        "provider": "auto",
+        "prompt": "整理变更摘要、验证证据（测试结果）与回滚说明，形成 PR 描述草稿。不要创建 PR。 仅使用本次授权范围的证据，禁止写文件、提交、发布或调用外部业务接口。",
+        "tool_policy": "default",
+        "timeout_seconds": 900,
+        "workspace_path": "input.workspace_root"
       },
       "depends_on": [
         "QUALITY-GATE"
-      ]
+      ],
+      "approval_required": true
     },
     {
       "id": "CREATE-PR",
@@ -212,7 +212,6 @@
     "entry": "ui/workflow-view.json"
   },
   "supported_runtimes": [
-    "himind.builtin",
     "personal.codex",
     "personal.github-copilot"
   ],

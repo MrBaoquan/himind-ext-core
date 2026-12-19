@@ -2,14 +2,14 @@
   "schema_version": "workflow_package.v1",
   "id": "com.himind.workflow.wechat-miniprogram-ci-delivery",
   "icon": "assets/icon.png",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "distribution_targets": [
     "workbench",
     "github"
   ],
   "name": "微信小程序 CI 交付",
   "description": "构建并冻结小程序交付候选，经审批后提交微信平台。",
-  "release_notes": "支持按审批会话触发测试后端的 CI，并分开展示平台接收与实际体验访问。",
+  "release_notes": "统一构建、冻结、就绪检查和人工审批上传步骤。",
   "min_agent_version": "0.3.47",
   "local_requirements": {
     "platform": "windows",
@@ -82,7 +82,7 @@
       {
         "id": "com.himind.wechat-miniprogram-tools",
         "required": true,
-        "min_version": "0.4.3"
+        "min_version": "0.4.4"
       }
     ],
     "connectors": [

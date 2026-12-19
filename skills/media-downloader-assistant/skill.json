@@ -8,14 +8,14 @@
     "audio-sound",
     "data-automation"
   ],
-  "version": "0.2.0",
+  "version": "0.2.1",
   "distribution_targets": [
     "workbench",
     "github"
   ],
   "scope": "organization",
   "description": "搜索、收藏并采集在线作品到媒体资源库，跟踪后台任务与来源；播放列表保留旧工具路径。",
-  "release_notes": "默认使用媒体资源库完成平台搜索、收藏及采集入库；旧播放列表和在途任务保留原工具归属。",
+  "release_notes": "统一单作品采集与入库，独立保留播放列表和历史任务恢复。",
   "min_agent_version": "0.3.47",
   "supported_clients": [
     "agent-skills"
@@ -158,6 +158,12 @@
       "required": false,
       "min_version": "0.2.8",
       "provider": "com.himind.media-downloader"
+    },
+    {
+      "id": "media.downloader.job.retry",
+      "required": false,
+      "min_version": "0.3.0",
+      "provider": "com.himind.media-downloader"
     }
   ],
   "plugin_dependencies": [
@@ -169,7 +175,7 @@
     {
       "plugin_id": "com.himind.media-downloader",
       "required": false,
-      "min_version": "0.2.8"
+      "min_version": "0.3.0"
     }
   ],
   "risk_summary": "网页登录在受控官网窗口完成，不索取凭据；沿用用户已授权的目标和范围，保留旧任务及文件。",

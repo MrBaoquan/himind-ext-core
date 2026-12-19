@@ -7,14 +7,14 @@
     "collaboration-delivery",
     "docs-knowledge"
   ],
-  "version": "0.9.2",
+  "version": "0.9.3",
   "distribution_targets": [
     "workbench",
     "github"
   ],
   "scope": "organization",
   "description": "把 AI 会话整理成结构化工作日志，并维护当前工作台、工作项与每日计划：项目状态、优先级、下一步、预计耗时与时间块。",
-  "release_notes": "仅消费 Agent 项目树和会话活动，统一项目引用及并行投入统计。",
+  "release_notes": "工作台统一处理事项、反馈和日志，区分钉钉来源及外部回复。",
   "min_agent_version": "0.3.92",
   "supported_clients": [
     "himind-ai",
@@ -166,6 +166,18 @@
       "required": false,
       "min_version": "0.21.1",
       "provider": "com.himind.work-log"
+    },
+    {
+      "id": "dingtalk.inbox.list",
+      "required": false,
+      "min_version": "0.5.5",
+      "provider": "com.himind.dingtalk-inbox"
+    },
+    {
+      "id": "dingtalk.feedback.reply",
+      "required": false,
+      "min_version": "0.5.5",
+      "provider": "com.himind.dingtalk-inbox"
     }
   ],
   "plugin_dependencies": [
@@ -173,9 +185,14 @@
       "plugin_id": "com.himind.work-log",
       "required": true,
       "min_version": "0.21.2"
+    },
+    {
+      "plugin_id": "com.himind.dingtalk-inbox",
+      "required": false,
+      "min_version": "0.5.5"
     }
   ],
-  "risk_summary": "read_only_by_default; writing_logs_requires_user_confirmation",
+  "risk_summary": "默认只读。写日志或采纳反馈需确认。向钉钉回复需单独确认原消息、接收人和内容。",
   "contents": [
     "skill.json",
     "SKILL.md",

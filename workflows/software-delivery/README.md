@@ -12,29 +12,16 @@ CONFIRM（人工确认歧义）        ← 审批闸门
   ↓
 IMPLEMENT（实现）
   ↓
-VERIFY（测试 → 修复，最多 3 轮）
+TEST（按批准的命令验证并修复）
   ↓
-REVIEW（代码审查，无工具）
+QUALITY-GATE（只读审查变更与测试证据）
   ↓
-PREPARE-PR（整理 PR 说明）
-  ↓
-CREATE-PR（创建 PR）           ← 审批闸门
+PREPARE-PR（只读整理 PR 说明）
 ```
 
-## 角色配置的作用
+## 审批与执行
 
-`roles` 里的每项都可以覆盖步骤自己的执行配置：
-
-| 字段 | 作用 |
-|---|---|
-| `brief` | 作为独立段落拼在提示词前，让同一 Runtime 按角色行事 |
-| `runtime_provider` | 覆盖步骤的 Runtime（必须在 `supported_runtimes` 内） |
-| `prompt` | 覆盖步骤的提示词模板 |
-| `tool_policy` | `none` 表示不挂载任何模型可见工具 |
-
-本包里 `software.reviewer` 和 `software.delivery` 都用 `tool_policy: "none"`：
-审查者因此读不到实现方的推理过程，只能依据代码与测试结果判断——这是
-「代码审查」这个角色有意义的前提。
+Agent 按已配置的执行器选路，每个运行阶段开始前请求审批。测试修复在工作区进行，结束后审查员才开始核对证据。交付步骤只生成草稿，不创建或发送 PR。已有 Mission 沿用其分工和恢复点。
 
 ## 分段入口
 
@@ -47,5 +34,4 @@ CREATE-PR（创建 PR）           ← 审批闸门
 
 ## 产物
 
-本包不声明 Artifact：各阶段通过步骤输出与提示词上下文传递信息。
-需要严格产物校验的包应在 `artifacts` 里声明 schema 并让步骤引用。
+审查结论和 PR 草稿可在步骤结果里查看。

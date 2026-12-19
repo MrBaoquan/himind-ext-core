@@ -456,6 +456,10 @@ func (w *sessionProgressWriter) Write(p []byte) (int, error) {
 		if !etaPattern.MatchString(eta) {
 			eta = ""
 		}
+		if index, count := playlistPosition(line); index > 0 {
+			_, _ = fmt.Fprintf(w.target, "download:%.2f|%s|%s|%d|%d|%d|%d\n", percent, speed, eta, downloaded, total, index, count)
+			continue
+		}
 		_, _ = fmt.Fprintf(w.target, "download:%.2f|%s|%s|%d|%d\n", percent, speed, eta, downloaded, total)
 	}
 	if len(w.buf) > 64<<10 {

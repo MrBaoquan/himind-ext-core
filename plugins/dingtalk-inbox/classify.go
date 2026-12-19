@@ -154,10 +154,14 @@ func dedupe(items []Item) []Item {
 		if item.ID == "" || strings.HasSuffix(item.ID, ":") {
 			continue
 		}
-		if _, exists := seen[item.ID]; exists {
+		key := item.ID
+		if item.ConversationID != "" && item.MessageID != "" {
+			key = "message:" + item.ConversationID + "\x00" + item.MessageID
+		}
+		if _, exists := seen[key]; exists {
 			continue
 		}
-		seen[item.ID] = struct{}{}
+		seen[key] = struct{}{}
 		result = append(result, item)
 	}
 	return result

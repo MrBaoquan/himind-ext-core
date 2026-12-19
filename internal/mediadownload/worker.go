@@ -226,10 +226,11 @@ func cancelRequested(path string) bool {
 }
 
 type jobProgressWriter struct {
-	jobID string
-	mu    sync.Mutex
-	buf   string
-	last  time.Time
+	lastItem int
+	jobID    string
+	mu       sync.Mutex
+	buf      string
+	last     time.Time
 }
 
 func (w *jobProgressWriter) Write(p []byte) (int, error) {
@@ -245,9 +246,15 @@ func (w *jobProgressWriter) Write(p []byte) (int, error) {
 		w.buf = w.buf[index+1:]
 		if progress, downloaded, total, speed, eta, ok := parseProgressLine(line); ok {
 			now := time.Now()
-			if now.Sub(w.last) >= time.Second {
+			position, count := playlistPosition(line)
+			if position != w.lastItem || now.Sub(w.last) >= time.Second {
+				w.lastItem = position
 				w.last = now
 				_ = mutateJob(w.jobID, func(item *JobRecord) {
+					if item.Playlist && position > 0 {
+						item.PlaylistIndex = position
+						item.PlaylistCount = min(count, clampMaxItems(item.MaxItems))
+					}
 					item.Progress = progress
 					item.DownloadedBytes = downloaded
 					item.TotalBytes = total

@@ -512,7 +512,15 @@ func (s *service) batchStart(input batchStartInput) (any, *himindjsonrpc.Error) 
 	if !input.Wait {
 		return summary, nil
 	}
-	return s.waitForJob(job.ID, input.WaitSeconds, summary), nil
+	result := s.waitForJob(job.ID, input.WaitSeconds, summary)
+	if snapshot, ok := result["job"].(jobRecord); ok && (snapshot.State == jobStateSucceeded || snapshot.State == jobStatePartial) {
+		receipt, err := reviewReceipt(snapshot)
+		if err != nil {
+			return nil, himindjsonrpc.Failed(fmt.Sprintf("作业 %s 已结束，无法登记择优清单 %v", job.ID, err))
+		}
+		result["artifacts"] = []map[string]any{receipt}
+	}
+	return result, nil
 }
 
 // waitForJob 把异步作业收敛成一次同步返回，供工作流步骤使用。

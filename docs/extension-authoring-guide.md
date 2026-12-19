@@ -91,7 +91,7 @@ com.himind.extension-development-tools 已随 Agent 内置发布，当前开发�
 7. **补业务验收。** 静态校验、替身、传输探针与真实执行分别记录。失败保留原件，定向修复受影响环节，不手改状态或报告。
 8. **交付本地结果。** 默认交付源码、候选、测试与未覆盖项。本地安装/激活、组织提审和公开发布分别按已有授权与宿主审批执行。
 
-Plugin、Skill 和 Workflow 激活核对 id、version、candidate_sha256 和来源 workspace_root。其作用可能影响整个 Profile，不能因为传工作区就推定只在该目录可见。`extension.workspace.build` 只构建、测试和冻结候选，不安装、激活或投影。回滚前核对当前活动哈希，避免撤销另一会话的新版本。
+Plugin、Skill 和 Workflow 激活核对 id、version、candidate_sha256 和来源 workspace_root。其作用可能影响整个 Profile，不能因为传工作区就推定只在该目录可见。本机开发优先使用 `extension.workspace.build`，传入明确的 project_ids。构建会按依赖顺序测试、确认并自动启用通过验证的开发版。核对逐项 `state=active`、激活收据和实际效果，无需再次激活或从市场安装。只需生成候选时使用分步流程。回滚前核对当前活动哈希，避免撤销另一会话的新版本。
 
 ## 7. 类型合同与运行数据
 

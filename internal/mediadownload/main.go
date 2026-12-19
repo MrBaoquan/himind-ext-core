@@ -23,6 +23,17 @@ func RunCLI() {
 	}
 }
 
+// Only the playlist entry can create download jobs. The library owns single assets.
+func validatePlaylist(input JobStartInput) error {
+	if !input.Playlist {
+		return fmt.Errorf("单作品请在媒体资源库使用 media-library.acquisition.start")
+	}
+	if input.MaxItems < 1 || input.MaxItems > maxMaxItems {
+		return fmt.Errorf("请明确播放列表上限（1 至 %d）", maxMaxItems)
+	}
+	return nil
+}
+
 func handle(request jsonrpc.Request) (any, *jsonrpc.Error) {
 	switch request.Method {
 	case "media.downloader.site.status":
@@ -81,6 +92,9 @@ func handle(request jsonrpc.Request) (any, *jsonrpc.Error) {
 		var input JobStartInput
 		if rpcError := jsonrpc.DecodeParams(request, &input); rpcError != nil {
 			return nil, rpcError
+		}
+		if err := validatePlaylist(input); err != nil {
+			return nil, rpcError(err)
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()

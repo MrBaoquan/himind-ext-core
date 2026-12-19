@@ -9,7 +9,7 @@
 3. 运行内核 validate；插件运行 Agent 的 build（当前会调用 Go test/build），技能/Workflow 根据实际 package/build Schema 执行。随后在同一源码仓运行 RepoCheck、对应单工程 validator 和 ReleasePlan。源仓检查不替代 Candidate 测试。
 4. 插件和技能 candidate.save 使用 Schema 中的 package_path；Workflow 用 source_root 冻结包和 lock。记录 returned id/version/Candidate SHA、Agent 版本和原始报告。
 5. `extension.test(kind,id,version,workspace_root,candidate_sha256)` 对不可变 Candidate 执行。报告、确认、本地运行和发布始终引用同一 SHA-256；源目录或 Candidate 内容改变后重建、重测、重新确认。分别说明结构检查、依赖/客户端安装或 JSON-RPC transport probe、Workflow static dry-run 与真实 Capability/运行时验收，不能把未覆盖项目涂绿。
-6. 本地试用与发布分开。三类使用各自 candidate.activate，绑定 workspace_root、ID、版本和 Candidate SHA，并核查激活收据。Skill 测试中的临时投影会恢复；workspace.build 不安装、激活或留下投影。已有测试并启用授权可复用，缺范围只确认新增影响；旧实例缺入口时准确报告。
+6. 本机开发优先用 `extension.workspace.build`，由 Agent 按依赖顺序完成构建、测试、确认和按 SHA 启用。核对激活收据后无需重复执行上面的分步流程。单独启用已确认候选时用对应 candidate.activate，绑定 workspace_root、ID、版本和 Candidate SHA。测试临时投影会恢复，启用后保留已配置的投影。本机启用和远程发布分别授权。
 7. 查阅活动/上个版本状态；需要回滚时以当前活动 SHA 和同一来源工作区调用 rollback/deactivate。已有工作态不可被其它会话覆盖。
 
 ## 发布预览与授权

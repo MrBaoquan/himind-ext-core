@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>磁盘空间</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+<main>
+  <header class="page-header">
+    <div class="heading"><span class="disk-icon" aria-hidden="true">C</span><h1>磁盘空间</h1></div>
+    <nav aria-label="磁盘空间视图"><button type="button" data-page="overview" aria-current="page">空间概览</button><button type="button" data-page="cleanup">清理缓存</button></nav>
+  </header>
+  <p id="notice" role="status" hidden></p>
+  <section id="overview">
+    <div class="panel capacity" aria-labelledby="volume-name">
+      <div class="line"><h2 id="volume-name">本地磁盘 (C:)</h2><span id="health" class="status"></span></div>
+      <div class="capacity-total"><strong id="free">—</strong><span>可用空间</span></div>
+      <div class="capacity-track" role="progressbar" aria-label="C 盘使用率" aria-valuemin="0" aria-valuemax="100"><span id="used-bar"></span></div>
+      <div class="line capacity-labels"><span id="used">正在读取容量</span><span id="total"></span></div>
+    </div>
+    <div class="overview-grid">
+      <section class="panel" aria-labelledby="ranking-title">
+        <div class="line section-head"><div><h2 id="ranking-title">空间占用</h2><p id="scan-meta" class="muted"></p></div><button type="button" id="scan-button" class="primary">扫描 C 盘</button><button type="button" id="cancel-scan" hidden>取消扫描</button></div>
+        <div id="ranking-empty" class="empty">扫描后按占用大小列出 C 盘目录。</div>
+        <div id="ranking" hidden>
+          <div class="ranking-head"><span>目录或文件</span><span>逻辑大小</span></div>
+          <ol id="ranking-list" class="flat"></ol>
+        </div>
+      </section>
+      <aside class="panel" aria-labelledby="candidate-title">
+        <div class="line section-head"><h2 id="candidate-title">清理候选</h2></div>
+        <strong id="candidate-size" class="candidate-size">—</strong>
+        <p id="candidate-note" class="muted">正在检查旧缓存</p>
+        <ul id="candidate-list" class="flat mini-list"></ul>
+        <button type="button" class="full" id="go-cleanup">查看清理项</button>
+      </aside>
+    </div>
+    <section id="review" class="panel review" aria-labelledby="review-title" hidden>
+      <div class="line section-head"><div><h2 id="review-title">重点目录</h2><p class="muted">用于核查工作数据和开发环境</p></div></div>
+      <ul id="review-list" class="flat"></ul>
+    </section>
+  </section>
+  <section id="cleanup" hidden>
+    <div class="panel">
+      <div class="line section-head"><div><h2>可重建缓存</h2><p class="muted">创建和修改时间均已满 14 天</p></div><button type="button" id="rescan">重新计算</button></div>
+      <div id="choices"></div>
+      <div class="selection line"><p id="selected-summary" aria-live="polite">请选择清理项</p><button type="button" class="primary" id="prepare" disabled>核对清理清单</button></div>
+    </div>
+    <div id="receipt" class="panel receipt" role="status" hidden></div>
+  </section>
+</main>
+<dialog id="confirm-dialog" aria-labelledby="confirm-title">
+  <div class="dialog-head"><h2 id="confirm-title">确认清理</h2><p id="confirm-summary" class="muted"></p></div>
+  <div class="dialog-body"><ul id="plan-rows" class="flat mini-list"></ul></div>
+  <div class="dialog-actions"><button type="button" id="close-confirm" autofocus>返回</button><button type="button" class="danger" id="apply">永久删除</button></div>
+</dialog>
+</body>
+</html>

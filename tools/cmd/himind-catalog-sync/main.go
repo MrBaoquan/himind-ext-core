@@ -64,7 +64,15 @@ func main() {
 	token := flag.String("token", "", "GitHub token，缺省读 GITHUB_TOKEN / GH_TOKEN / gh auth token")
 	apiBase := flag.String("api-base", "https://api.github.com", "GitHub API 根地址")
 	allowMissing := flag.Bool("allow-missing", false, "允许某些扩展还没有规范发布")
+	local := flag.Bool("local-only", false, "仅按已有发布记录更新本地索引的可安装项，不访问网络")
 	flag.Parse()
+	if *local {
+		if err := refreshLocal(*catalogPath, *extensionsPath); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
 	summary, err := sync(*repository, *catalogPath, *extensionsPath, *token, *apiBase, *allowMissing)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "catalog sync failed:", err)
@@ -75,6 +83,24 @@ func main() {
 	if summary.SkippedTags > 0 {
 		fmt.Printf("ignored %d non-canonical tags\n", summary.SkippedTags)
 	}
+}
+
+func refreshLocal(path, configPath string) error {
+	var cfg extensionCatalog
+	if err := catalog.ReadJSON(configPath, &cfg); err != nil {
+		return err
+	}
+	index, err := catalog.Load(path)
+	if err != nil {
+		return err
+	}
+	if index.DistributionID != cfg.DistributionID || index.Channel != cfg.Channel || index.CatalogID != cfg.CatalogID {
+		return errors.New("catalog identity mismatch")
+	}
+	if err = index.ApplyAvailability(cfg.FeaturePacks, append(cfg.RetiredPluginIDs, cfg.RetiredSkillIDs...)); err != nil {
+		return err
+	}
+	return index.Save(path)
 }
 
 type summary struct {
@@ -98,11 +124,6 @@ func sync(repository, catalogPath, extensionsPath, token, apiBase string, allowM
 		return summary{}, err
 	}
 	target := catalog.New(config.DistributionID, config.Channel, config.CatalogID)
-	target.FeaturePacks = config.FeaturePacks
-	if target.FeaturePacks == nil {
-		target.FeaturePacks = []catalog.FeaturePack{}
-	}
-
 	releases, err := client.listReleases(repository)
 	if err != nil {
 		return summary{}, err
@@ -197,7 +218,18 @@ func sync(repository, catalogPath, extensionsPath, token, apiBase string, allowM
 		if err := target.Upsert(kind, entry); err != nil {
 			return summary{}, fmt.Errorf("%s: %w", item.TagName, err)
 		}
-		published[id] = true
+	}
+	if err := target.ApplyAvailability(config.FeaturePacks, append(config.RetiredPluginIDs, config.RetiredSkillIDs...)); err != nil {
+		return summary{}, err
+	}
+	for _, rows := range [][]map[string]interface{}{target.Plugins, target.Skills, target.Workflows} {
+		for _, row := range rows {
+			for _, kind := range []string{"plugin", "skill", "workflow"} {
+				if id, ok := row[kind+"_id"].(string); ok {
+					published[id] = true
+				}
+			}
+		}
 	}
 	if !allowMissing {
 		missing := make([]string, 0, len(byID))

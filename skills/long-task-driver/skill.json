@@ -7,14 +7,14 @@
     "software-engineering",
     "collaboration-delivery"
   ],
-  "version": "0.2.0",
+  "version": "0.2.1",
   "scope": "organization",
   "distribution_targets": [
     "workbench",
     "github"
   ],
   "description": "将复杂长任务收敛为有限交付批次，沿用授权持续推进，按风险验证并跨会话接续。",
-  "release_notes": "0.2.0：修正原生目标合同，加入有限交付批次、风险分层验证、证据复用及有界续跑摘要。",
+  "release_notes": "已有 Mission 以其任务、审批和恢复状态为准，避免重复调度。",
   "min_agent_version": "0.2.0",
   "supported_clients": [
     "agent-skills"

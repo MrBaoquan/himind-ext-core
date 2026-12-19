@@ -174,6 +174,8 @@ type JobRecord struct {
 	CreatedAt       string   `json:"created_at"`
 	StartedAt       string   `json:"started_at,omitempty"`
 	FinishedAt      string   `json:"finished_at,omitempty"`
+	PlaylistIndex   int      `json:"playlist_index,omitempty"`
+	PlaylistCount   int      `json:"playlist_count,omitempty"`
 	Progress        float64  `json:"progress"`
 	DownloadedBytes int64    `json:"downloaded_bytes,omitempty"`
 	TotalBytes      int64    `json:"total_bytes,omitempty"`

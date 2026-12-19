@@ -1,6 +1,8 @@
 package main
 
 import (
+	"crypto/sha256"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -298,6 +300,23 @@ func TestBatchWaitReturnsSyncResultForWorkflows(t *testing.T) {
 	}
 	if payload["file_count"] != 1 {
 		t.Fatalf("同步模式应汇总产物: %+v", payload)
+	}
+	receipt := payload["artifacts"].([]map[string]any)[0]
+	data, err := os.ReadFile(receipt["uri"].(string))
+	if err != nil || fmt.Sprintf("%x", sha256.Sum256(data)) != receipt["sha256"] || receipt["size_bytes"] != len(data) {
+		t.Fatalf("清单回执不一致 %v", err)
+	}
+	var projection map[string]any
+	if err := json.Unmarshal(data, &projection); err != nil {
+		t.Fatal(err)
+	}
+	if receipt["artifact_id"] != "media-kit-batch" || projection["files"].([]any)[0].(map[string]any)["asset_id"] != "cell-0-0" {
+		t.Fatal("缺少可映射的单元格")
+	}
+	for _, sensitive := range []string{"展馆入口", "path", "prompt", "work", "media_id", "message"} {
+		if strings.Contains(string(data), sensitive) {
+			t.Fatalf("不应传递 %s", sensitive)
+		}
 	}
 	if _, ok := payload["job"].(jobRecord); !ok {
 		t.Fatalf("同步模式应带回完整作业: %T", payload["job"])

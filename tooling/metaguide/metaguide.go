@@ -336,7 +336,12 @@ func UndeclaredCapabilityReferences(content string, declared, providerSlugs []st
 	}
 
 	found := map[string]bool{}
-	for _, token := range capabilityTokenPattern.FindAllString(content, -1) {
+	for _, span := range capabilityTokenPattern.FindAllStringIndex(content, -1) {
+		// An explicit URL host is not a capability. Keep scanning nearby prose and paths.
+		if strings.HasSuffix(content[:span[0]], "://") {
+			continue
+		}
+		token := content[span[0]:span[1]]
 		segments := strings.Split(token, ".")
 		if fileExtensions[segments[len(segments)-1]] {
 			continue

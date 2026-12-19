@@ -14,6 +14,8 @@ func writeCatalog(t *testing.T, root string, packs []catalogtool.FeaturePack) {
 	t.Helper()
 	value := catalogtool.New("mrbaoquan/demo", "stable", "public")
 	value.FeaturePacks = packs
+	value.Plugins = []map[string]any{{"plugin_id": "com.himind.plugin.hosted"}}
+	value.Skills = []map[string]any{{"skill_id": "com.himind.skill.hosted"}}
 	path := filepath.Join(root, filepath.FromSlash(catalogPath))
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatalf("mkdir catalog dir: %v", err)

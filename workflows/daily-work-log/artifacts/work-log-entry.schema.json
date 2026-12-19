@@ -4,7 +4,9 @@
   "type": "object",
   "required": [
     "date",
-    "count"
+    "count",
+    "entries",
+    "schema_version"
   ],
   "properties": {
     "date": {
@@ -178,11 +180,9 @@
         }
       }
     },
-    "artifacts": {
-      "type": "array",
-      "items": {
-        "type": "object"
-      }
+    "schema_version": {
+      "type": "string",
+      "minLength": 1
     }
   }
 }

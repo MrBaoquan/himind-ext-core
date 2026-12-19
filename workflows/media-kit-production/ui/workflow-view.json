@@ -7,11 +7,19 @@
       "title": "生成需求",
       "fields": [
         {
+          "id": "workspace_root",
+          "type": "text",
+          "label": "工作区目录",
+          "required": true,
+          "hint": "产物保存到所选工作区。开始生成前请确认数量和费用。"
+        },
+        {
           "id": "prompt",
           "label": "要生成什么",
           "type": "text",
           "placeholder": "例如：展馆大厅的夜间主视觉，前景是入口通道",
-          "hint": "主体、场景、画面用途写清楚；风格交给风格包，不要在这里堆形容词。"
+          "hint": "主体、场景、画面用途写清楚；风格交给风格包，不要在这里堆形容词。",
+          "required": true
         },
         {
           "id": "filename_prefix",
@@ -30,7 +38,9 @@
           "id": "styles",
           "label": "风格包",
           "type": "list",
-          "default": ["clean-product"],
+          "default": [
+            "clean-product"
+          ],
           "placeholder": "每行一个：clean-product / exhibit-keyvisual / icon-tile / night-city / ink-poster / brand-minimal",
           "hint": "选中多个会各生成一组，便于横向比较；留空等于「不加风格包」。"
         },
@@ -38,7 +48,9 @@
           "id": "sizes",
           "label": "尺寸",
           "type": "list",
-          "default": ["1024x1024"],
+          "default": [
+            "1024x1024"
+          ],
           "placeholder": "每行一个：1024x1024 / 1280x720 / 1920x1080 …",
           "hint": "留空会用所选风格包的默认尺寸。"
         },
@@ -66,5 +78,8 @@
       ]
     }
   ],
-  "actions": ["check", "produce", "review"]
+  "actions": [
+    "check",
+    "produce"
+  ]
 }
