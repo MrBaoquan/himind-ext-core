@@ -6,7 +6,7 @@
 
 1. 在所选 Agent 源码仓读取 `src/help.rs`、`contracts/help/`、对应协议说明和已接入的现有包样例。
 2. 当前源码支持 Plugin `contributes.help` v1/v2，以及 Skill/Workflow `contributes.help` v2；三类均有显式目录读取与构建校验。连接实例可能仍是旧构建，相同 Agent 版号不能证明已部署此合同；先核对实际 build 与工具返回。不要从 README 或 SKILL.md 推测/自动抽取。
-3. v2 合同为 `contracts/help/v2/help-contribution.schema.json`，清单指针为 `{"schema_version":2,"entry":"help/index.json"}`。Skill 要把索引与正文列入 `contents`；Workflow 正文随完整包复制。默认脚手架生成 `topic/read` 示例，作者需完善前置、限制和结果；不凭模板虚构执行型 task。expert/instruction/asset_pack 尚无目录适配，不因 Schema 枚举包含它们就声称可见。
+3. v2 合同为 `contracts/help/v2/help-contribution.schema.json`，清单指针为 `{"schema_version":2,"entry":"help/index.json"}`。Skill 要把索引与正文列入 `contents`；Workflow 正文随完整包复制。默认脚手架生成 `topic/read` 示例，作者需完善前置、限制和结果；不凭模板虚构执行型 task。expert/asset_pack 尚无目录适配，不因 Schema 枚举包含它们就声称可见。
 
 ## 作者要说明的事实
 
@@ -18,7 +18,6 @@ v2 条目要求稳定的包内局部 ID、所属扩展类型、用户会问的�
 | skill | 适用的 AI 知识、决策流程和边界 | 让对话按 Skill 规则起草/处理请求 | Skill 自己执行外部副作用 |
 | workflow | 输入、交付结果、人工审批节点 | 通过既有 Workflow 对话入口提出运行请求 | 自动启动、已审批或已完成 |
 | expert | 工作方法、职责和适用领域 | 在支持的对话入口请求使用该专家 | 专家赋予新工具或权限 |
-| instruction | 规则生效范围与影响 | 阅读规则/适配建议 | 静态规则已激活或可授权 |
 | asset_pack | 资产内容、格式、兼容消费者 | 到已有消费者中查看/使用资源 | 素材包能执行脚本或独立完成业务动作 |
 
 ## 安全导航与来源状态

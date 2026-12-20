@@ -7,14 +7,14 @@
     "software-engineering",
     "collaboration-delivery"
   ],
-  "version": "1.0.0",
+  "version": "1.0.1",
   "scope": "organization",
   "distribution_targets": [
     "workbench",
     "github"
   ],
   "description": "在明确文件与行为边界内实现改动并交付可复现候选，修复缺陷或开发功能时使用。",
-  "release_notes": "首个版本：基线检查、文件所有权、候选取证与失败恢复规则。",
+  "release_notes": "更新扩展图标，使用出仓区分同类能力。功能和权限保持不变。",
   "min_agent_version": "0.3.47",
   "supported_clients": [
     "agent-skills"

@@ -7,14 +7,14 @@
     "content-production",
     "visual-design"
   ],
-  "version": "1.0.1",
+  "version": "1.0.2",
   "scope": "organization",
   "distribution_targets": [
     "workbench",
     "github"
   ],
   "description": "把展陈脚本转成可复位的观众体验并验证现场路径，设计或验收互动展项时使用。",
-  "release_notes": "展项通用方法独立于 Web、Unity 和 AndX 实施路线。",
+  "release_notes": "更新扩展图标，使用展厅区分同类能力。功能和权限保持不变。",
   "min_agent_version": "0.3.47",
   "supported_clients": [
     "agent-skills"

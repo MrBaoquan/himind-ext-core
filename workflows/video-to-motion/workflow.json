@@ -2,14 +2,14 @@
   "schema_version": "workflow_package.v1",
   "id": "com.himind.workflow.video-to-motion",
   "icon": "assets/icon.png",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "distribution_targets": [
     "workbench",
     "github"
   ],
   "name": "视频转动作",
   "description": "逐段审批，按 IOUI 平台能力生成三档动作文件。限离线文件交付，联网分析只用指定材料，不下发设备。",
-  "release_notes": "按步骤审批外部执行和材料分析，校验产物摘要。审计未通过才修订，复审通过后才构建，禁止真实设备输出。",
+  "release_notes": "更新扩展图标，使用播放与轨迹区分同类能力。功能和权限保持不变。",
   "min_agent_version": "0.3.95",
   "local_requirements": {
     "platform": "windows",

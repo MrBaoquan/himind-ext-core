@@ -10,7 +10,6 @@ AI 对话是创作主入口。分工是：AI 负责需求澄清、仓库理解�
 | 技能 | AI 触发条件、步骤、判断、已登记 Capability 的编排与降级 | 内核 scaffold/validate/package；候选 save/test/confirm。测试临时投影并恢复。工作区构建通过后按 SHA 启用开发技能并投影到已配置的客户端，需核对收据。 |
 | 工作流 | 步骤图、持久运行、审批、Loop、依赖 Lock 和 Artifact | 内核 scaffold/validate/build/package；候选 save/test/confirm；MCP activate/rollback。工作流静态报告明确列出 Runtime、副作用、审批恢复和平台交付等未覆盖场景；真实运行仍需验收。 |
 | 专家 | 可组合的工作法与输出约定，不授予工具权限 | 开发台可建立/构建/测试/激活；MCP 的专家 list/install/retire 是消费管理接口，统一创作预检/候选测试与普通分发发布当前不覆盖。 |
-| 项目规则 | 客户端/项目/目录作用域的持续约定 | 开发台专用工程及本机规则库；统一 MCP candidate lifecycle 和公开扩展分发当前未接通。不要将规则文件当 Skill 或权限来源。 |
 | 素材包 | 由消费者读取/解释的固定数据资源 | 独立 .hmpack 与 asset.pack.* 校验/安装；不注册 Capability、不执行包内脚本，不是上表的可执行工程类型。 |
 
 当前 Agent 主源的统一 extension.authoring.preflight / extension.test 接受 plugin/skill/workflow；所有创作工具/能力必须依据会话中现有的 Schema 与 version，而不是把开发台五个 kind 推断成 MCP 五类。Help v2 的源码适配覆盖 plugin/skill/workflow，Plugin 兼容 v1；其余三类尚无 Help adapter。连接实例是否已部署、包是否安装和模型会话是否加载仍分别核验，不能只看同一个 Agent 版号。
@@ -32,3 +31,9 @@ Help Center 与创作 Skill 也要按真实客户端区分：Help 只说明已�
 选定源码仓 / 检查规则 → 决定类型并复用 → scaffold/改源码 → 仓库门禁 → 工作区构建并启用本机开发版 → 核对候选 SHA、激活收据和运行效果 → 需要发布时预览分发目标 → 复用覆盖候选和目标的任务范围，缺失时取得一次授权 → 发布各目标 → 逐目标回读 Release/Catalog/审核台账/安装资格。
 
 Candidate SHA 是开发、测试、本地激活和发布之间的身份。内容变化后重跑受影响步骤；不把不同 SHA 的报告拼成“测试通过”。Workflow 需同时校验 Candidate SHA 和 extension-lock SHA。取消/回滚/重试采用各自类型真实生命周期，不额外创造同 ID 工具插件或客户端私有项目 DB。
+
+## 原生说明和协作方法
+
+仓库约定使用 AGENTS.md、CLAUDE.md 或 .github/copilot-instructions.md 等原生文件。可在管理项目的目录页只读查看，加载范围由执行器决定，文件不能授予权限。
+
+自动化工作流保留固定步骤、参数、审批和依赖。专家协作模板共用 Workflow 包，通过 collaboration_template 为每个必需阶段声明验收标准与检查，使用时创建 Mission 并重新确认团队和权限。含设备、材料门禁或显式审批的自动化流程保持直接运行。

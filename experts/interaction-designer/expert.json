@@ -8,8 +8,8 @@
     "visual-design",
     "software-engineering"
   ],
-  "version": "1.0.0",
-  "release_notes": "首个版本：补齐专业输入、方法、输出、证据、适用边界和恢复规则。",
+  "version": "1.0.1",
+  "release_notes": "更新扩展图标，使用点击手势区分同类能力。功能和权限保持不变。",
   "min_agent_version": "0.3.48",
   "description": "把用户任务转为信息架构、状态与视觉取值，并在目标界面验证交互结果。",
   "supported_clients": [

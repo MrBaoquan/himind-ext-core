@@ -7,8 +7,8 @@
   "categories": [
     "software-engineering"
   ],
-  "version": "2.0.0",
-  "release_notes": "2.0.0：改为有界实现方法，增加候选身份、定向验证和差异恢复契约。",
+  "version": "2.0.1",
+  "release_notes": "更新扩展图标，使用代码括号区分同类能力。功能和权限保持不变。",
   "min_agent_version": "0.3.48",
   "description": "在明确文件和行为边界内实现软件变更，以真实检查交付可复现候选。",
   "supported_clients": [

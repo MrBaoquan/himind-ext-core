@@ -24,7 +24,6 @@ Agent 开发台有五种工程类型；统一 MCP 创作预检与测试目前覆
 | Skill | 按需触发的知识、判断、能力组合与降级方法；skill.json、SKILL.md、references/agents/assets | 使用统一创作链、技能候选与客户端投影。优先组合已有 Capability，不让模型模拟确定性工具。 |
 | Workflow | 可复用步骤图、依赖、状态、审批、分支、循环与交付合同；workflow.json、schemas/prompts/ui | 使用统一创作链与 Workflow Candidate/lock。需要可恢复执行和明确交付语义时选择。 |
 | Expert | 工作方法、角色指引、输出约定和引用；expert.json、EXPERT.md | 使用开发台和专家库专用路径；不增加工具、权限或执行器。统一 MCP preflight/test 与公开 Catalog 发布不覆盖它。 |
-| Instruction | 指定全局、项目或目录范围的持续规则；instruction.json、INSTRUCTIONS.md | 使用规则库与专用工程路径。作用域、投影和本地发布单独核验，不套用前三类远端发布合同。 |
 | Asset pack | 图片、模板、音频、字体等非执行素材及使用约定 | 使用 asset.pack.* 专用合同。可被扩展引用，但不是 Plugin、Skill 或 Workflow，不注册执行能力。 |
 
 feature_pack 是协同安装的分发组合；connector/provider 是职责角色；readonly-tool/job-worker/ui-tool 是 Plugin 模板。它们不是新的工程种类。MCP、CLI、HTTP、桌面 UI 和外部 AI 客户端是入口或投影目标，也不构成新的扩展类型。
@@ -46,7 +45,7 @@ feature_pack 是协同安装的分发组合；connector/provider 是职责角色
 4. 规则不足时，给出目录、类型、ID、依赖、发布目标和理由的可审阅方案，不静默创建、搬迁或重配远端仓库。
 5. 分别确认工作区、仓库和分发目标；本地路径不能用来推断远端 owner 或发布权限。
 
-extensions.json 是聚合源码登记；.himind/catalog.json 是由已发布制品事实生成的分发目录。未发布工程可以登记在前者而不在后者；Catalog 为空不等于源码仓没有扩展。当前 RepoCheck 支持 Plugin、Skill、Workflow 和 Expert 源码登记，不接受 Instruction 或 Asset pack 记录。
+extensions.json 是聚合源码登记；.himind/catalog.json 是由已发布制品事实生成的分发目录。未发布工程可以登记在前者而不在后者；Catalog 为空不等于源码仓没有扩展。当前 RepoCheck 支持 Plugin、Skill、Workflow 和 Expert 源码登记，不接受 Asset pack 记录。
 
 ## 4. 工具、技能与宿主各负其责
 
@@ -113,9 +112,9 @@ SKILL.md 是短入口，详细知识按需放 references。写清正向触发、
 
 声明执行策略、入口、步骤依赖、Runtime、模型、工作区、超时、循环上限及退出条件。关键交付物有 Artifact/Schema 与验证方式；审批暂停、停止、恢复和正式终态复用宿主语义。权限遵从用户已选的只读、工作区开发或完全访问，不通过模板静默降级。Candidate SHA 与 extension-lock 的 root 身份、依赖版本及摘要保持一致。
 
-### Expert、Instruction 与 Asset pack
+### Expert 与 Asset pack
 
-专家引用方法和已有能力，不提供新执行器；规则声明范围与所有权，避免和按需 Skill 重复投影。素材包声明内容、许可证、兼容消费者与安装位置。三者使用各自验证及生命周期，不冒用 Plugin/Skill/Workflow 的制品格式、发布和审批。
+专家引用方法和已有能力，不提供新执行器。素材包声明内容、许可证、兼容消费者与安装位置。两者使用各自验证及生命周期，不冒用 Plugin/Skill/Workflow 的制品格式、发布和审批。
 
 ## 8. 显式包内帮助
 
@@ -125,7 +124,7 @@ SKILL.md 是短入口，详细知识按需放 references。写清正向触发、
 | --- | --- |
 | Plugin contributes.help v1 | 既有 Agent 读取路径，继续兼容；见 [Plugin Help v1](plugin-help.md)。 |
 | Plugin / Skill / Workflow Help v2 | 源码已实现包内校验、只读目录适配与默认 topic 模板，生成物通过 RepoCheck/ReleasePlan 与打包门禁。真实安装与目标客户端模型会话仍单独验收。 |
-| Expert / Instruction / Asset pack Help | 只有共同 Schema 和语义设计，尚无目录 adapter；枚举不是已接入声明。 |
+| Expert / Asset pack Help | 只有共同 Schema 和语义设计，尚无目录 adapter；枚举不是已接入声明。 |
 
 Agent 仓库正式合同为 contracts/help/v2/help-source.schema.json 与 help-contribution.schema.json。清单指针 schema_version=2 指向同版本 index，subject_kind 与宿主类型一致；局部 ID 不重复，正文路径在包内且存在，能力引用来自宿主声明的能力（Plugin 可引用声明依赖）。Skill 还须把索引和正文列入 contents。topic/action=read 不含任务参数和提示词；task/action=draft 具备参数、模板和预期结果，模板变量必须已声明。
 
@@ -170,7 +169,7 @@ catalog_pending 表示 Release 已存在而目录未完成。保留不可变资�
 | Plugin | 清单、包、依赖、冲突、开发登记和 JSON-RPC 传输探针 | Capability 真实结果、数据位置、取消/恢复、副作用和 UI |
 | Skill | 内容、依赖、客户端注册/渲染与清理恢复 | 对话实际加载、正向触发、不触发、缺能力处理和版本读回 |
 | Workflow | Candidate/lock、图与入口、Loop、Artifact Schema、静态 dry run | 真实 Runtime、连接器、审批暂停/恢复、迭代和交付 |
-| Expert/Instruction/Asset pack | 各自内容与专用合同 | 引用可用、规则范围、资源消费者、投影和撤销 |
+| Expert/Asset pack | 各自内容与专用合同 | 引用可用、资源消费者、投影和撤销 |
 
 HiMind 原生对话与外部 Codex/MCP 分别验收：技能加载；当前会话发现/激活工具；源码根绑定；相同 Candidate SHA、测试和发布状态；清晰的失败恢复。文件已同步、工具名可见、预检成功不替代真实调用。
 
@@ -190,3 +189,13 @@ HiMind 原生对话与外部 Codex/MCP 分别验收：技能加载；当前会�
 - [Plugin validator](../tools/cmd/himind-plugin-validate/help.go)、[源仓门禁](../tooling/commands/repo_check.go)、[Plugin 生成器](../tooling/pluginproject/project.go)
 
 Agent 仓库对应定位：src/extension_projects.rs（五类工程）、src/extension_toolchain.rs（内置工具）、src/capability/service.rs（Schema 与权限）、src/app/distribution_publish.rs / github_publisher.rs / distribution_state.rs（发布和恢复）、src/help.rs 与 contracts/help/v2/（帮助解析和边界）。在所选源码仓与真实 Agent 构建中定位这些文件，不依赖作者个人磁盘路径。
+
+
+## 扩展身份图标
+
+- 在具体扩展清单的顶层声明 `"icon": "assets/icon.png"`。文件必须位于包内，使用可解码的 PNG 或 WebP，64–1024 px，最大 256 KB。建议 256 × 256，透明圆角，主体占画面约三分之二。插件视图的 `views[].icon` 仍用宿主支持的语义键。
+- 以核心能力选择一个可识别的主体，例如调节杆、关键帧、运动轨迹分别对应媒体处理、动效编排和视频转动作。避免文字、品牌标志堆叠和自行绘制类型角标。系列允许复用母题，功能不同应在单色轮廓上也有差异。
+- 检查浅深背景的 20、32、48 px 效果，以及缺图、损坏和用户自定义。作者品牌保留在包内，用户覆盖只保存在本机。缺图由宿主按视图语义或类型回退。请勿覆盖用户文件。
+- 验证清单相对路径、包内实际文件、版本和候选摘要。更换图标后重建指定项目，核对本机生效版本。专家产出按专用流程核对。不得单独发布图片或绕过发布授权。
+
+本仓定稿素材与按项目核对方法见 [扩展图标母版](../design/identity/README.md)。

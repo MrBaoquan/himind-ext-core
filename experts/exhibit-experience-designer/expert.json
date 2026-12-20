@@ -8,8 +8,8 @@
     "content-production",
     "visual-design"
   ],
-  "version": "1.0.0",
-  "release_notes": "首个版本：补齐专业输入、方法、输出、证据、适用边界和恢复规则。",
+  "version": "1.0.1",
+  "release_notes": "更新扩展图标，使用聚光舞台区分同类能力。功能和权限保持不变。",
   "min_agent_version": "0.3.48",
   "description": "把展陈脚本转成观众路径、媒体设备契约及可中断复位的现场体验。",
   "supported_clients": [

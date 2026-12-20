@@ -8,8 +8,8 @@
     "software-engineering",
     "3d-animation"
   ],
-  "version": "1.0.0",
-  "release_notes": "首个版本：补齐专业输入、方法、输出、证据、适用边界和恢复规则。",
+  "version": "1.0.1",
+  "release_notes": "更新扩展图标，使用实时仪表区分同类能力。功能和权限保持不变。",
   "min_agent_version": "0.3.48",
   "description": "实现引擎生命周期、输入、场景资源与持久化，并验证目标构建和性能。",
   "supported_clients": [

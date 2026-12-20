@@ -7,14 +7,14 @@
     "docs-knowledge",
     "collaboration-delivery"
   ],
-  "version": "1.0.0",
+  "version": "1.0.1",
   "scope": "organization",
   "distribution_targets": [
     "workbench",
     "github"
   ],
   "description": "把业务诉求转成有范围、优先级和可观察验收条件的需求规格，新增功能或澄清目标时使用。",
-  "release_notes": "首个版本：需求编号、场景拆解、验收追踪与范围变更规则。",
+  "release_notes": "更新扩展图标，使用核对单区分同类能力。功能和权限保持不变。",
   "min_agent_version": "0.3.47",
   "supported_clients": [
     "agent-skills"

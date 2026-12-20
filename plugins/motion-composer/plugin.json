@@ -8,8 +8,8 @@
     "system-device"
   ],
   "description": "在动作意图与 IOStudio 构建之间解析平台能力并审计失重、动态范围、门控、片尾复位与三档一致性。",
-  "release_notes": "独立标识托管存储载荷，便于视频动作工作流精确校验。",
-  "version": "1.2.1",
+  "release_notes": "更新扩展图标，使用关键帧区分同类能力。功能和权限保持不变。",
+  "version": "1.2.2",
   "entry": "bin/motion-composer.exe",
   "runtime": "process-jsonrpc-stdio",
   "storage": "managed-v1",

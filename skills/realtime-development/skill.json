@@ -7,14 +7,14 @@
     "software-engineering",
     "3d-animation"
   ],
-  "version": "1.0.0",
+  "version": "1.0.1",
   "scope": "organization",
   "distribution_targets": [
     "workbench",
     "github"
   ],
   "description": "实现引擎生命周期、输入和资源管理并验证目标构建，实时交互与游戏工程开发时使用。",
-  "release_notes": "首个版本：引擎识别、资源生命周期、目标性能及构建恢复规则。",
+  "release_notes": "更新扩展图标，使用信号区分同类能力。功能和权限保持不变。",
   "min_agent_version": "0.3.47",
   "supported_clients": [
     "agent-skills"

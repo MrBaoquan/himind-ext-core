@@ -1,7 +1,7 @@
 ---
 name: extension-authoring
 description: 为 HiMind 插件、技能、工作流及相关扩展撰写场景、开发、验证不可变候选，复用已有范围或在新增远端影响时授权后发布。按用户选定源码仓的规则执行；不用于普通软件开发或运行已有工作流。
-version: 1.4.2
+version: 1.4.4
 ---
 
 # HiMind 扩展创作
@@ -19,9 +19,9 @@ AI 对话是主创作入口；帮助中心只发现技能和工作流。使用�
 1. 读取 Git 根、README、适用的 AGENTS.md、聚合工程清单和发布合同，按 references/repository-strategy.md 判断布局。不要移仓或发往其它来源。
 2. 用 system.capability.search/describe 核对当前可用的 Agent API；客户端需要时再 activate。把同一个绝对 workspace_root 传入 preflight。确认返回路径是本次请求，不依赖他会话遗留绑定。
 3. 标准模式下，先核对 `workspace.registry.project.list` 中是否把本次 `workspace_root` 作为 exact root、manual 来源登记。扩展开发台的“添加工作区”只登记创作目录，不自动授予标准模式的工作区信任；需要时由用户明确选择根目录，再通过工作区登记 UI 或 `workspace.registry.project.upsert` 的 `add_paths` 按 `role=root`、`source=manual`、`confidence=exact` 绑定。不要将 scan/import 推断、父目录或相似路径当作信任。扩展聚合根和单扩展根按本轮传入的实际 workspace_root 分别核对。
-4. 只在 plugin、skill、workflow 三类调用统一 MCP preflight/test；expert、instruction 和 asset_pack 严格遵守架构矩阵里的专用边界。工作区构建会在验证通过后启用本机开发版。只需验证或制作候选时，使用下文的分步流程。
+4. 只在 plugin、skill、workflow 三类调用统一 MCP preflight/test；expert 和 asset_pack 严格遵守架构矩阵里的专用边界。工作区构建会在验证通过后启用本机开发版。只需验证或制作候选时，使用下文的分步流程。
 5. 按需求选择类型，再读类型参考；复用已有能力而不是先造重复插件。先定可验证输出、适用范围、失败恢复和所需权限。
-6. 如要加入用户场景说明，先读 references/help-contribution.md。当前源码为 plugin/skill/workflow 提供 Help v2 校验和目录适配，Plugin 仍兼容 v1；先核对连接实例的实际构建和 Schema，再生成显式包内说明。不从 README/SKILL.md 抽取，也不把提示词当权限。expert/instruction/asset_pack 的共同字段仅为设计边界，当前没有目录适配。
+6. 如要加入用户场景说明，先读 references/help-contribution.md。当前源码为 plugin/skill/workflow 提供 Help v2 校验和目录适配，Plugin 仍兼容 v1；先核对连接实例的实际构建和 Schema，再生成显式包内说明。不从 README/SKILL.md 抽取，也不把提示词当权限。expert/asset_pack 的共同字段仅为设计边界，当前没有目录适配。
 7. 对扩展仓使用当前仓库提供的 scaffold、validator、RepoCheck 和 ReleasePlan；对现有扩展保留原 ID 与发布版本，修改发布内容前正确升语义版本。
 
 ## 在本地工作区开发
@@ -39,3 +39,6 @@ AI 对话是主创作入口；帮助中心只发现技能和工作流。使用�
 需要发布时，先调用 extension.distribution.target.get 和 extension.distribution.preview，只读审阅仓库、分支、目标、Candidate SHA、依赖锁、签名和账号资格。发布调用必须带回该预览的 `preview_revision` 与 Candidate SHA，Agent 会在副作用前重新核对并拒绝漂移。已有明确任务发布范围覆盖该候选和目标时复用；缺范围才取得一次授权。本机完全放行不扩大任务的远端发布范围，签名、哈希、来源和账号权限是执行条件，不是额外对话确认。随后调用 extension.distribution.publish 和 extension.distribution.state.get，并逐目标核验 GitHub Release、Catalog 和/或工作台审核记录。失败/partial 保留原记录，对未完成目标做有证据的幂等重试；遇到同名不同摘要先停止。
 
 若 MCP/账号/签名/客户端 projection 不可用，完成仍可进行的本地 gate，明确列出现场步骤；不改账号、production client、私钥或组织策略。详细合同见 references/release.md。
+
+
+为扩展准备身份图标时，先看 `references/conventions.md` 的「扩展身份图标」。核对顶层 `icon`、包内文件、用户覆盖与小尺寸辨识度，区分类型标识及插件视图语义键。

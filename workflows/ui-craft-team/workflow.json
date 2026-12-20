@@ -1,14 +1,15 @@
 {
   "schema_version": "workflow_package.v1",
   "id": "com.himind.workflow.ui-craft-team",
-  "version": "1.2.2",
+  "icon": "assets/icon.png",
+  "version": "1.2.3",
   "distribution_targets": [
     "workbench",
     "github"
   ],
   "name": "UI 专业打磨团队",
   "description": "并行审查生成任务计划，经人工确认后按角色委派优化并逐项验收。",
-  "release_notes": "复用专家方法，审批后分工打磨。计划与守门由只读执行器复核，打磨步骤可单独选用客户端。",
+  "release_notes": "更新扩展图标，使用界面与光标区分同类能力。功能和权限保持不变。",
   "min_agent_version": "0.3.95",
   "local_requirements": {
     "platform": "windows",

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN" data-visual-style="himind" data-density="compact">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HiMind · 扩展视图示例</title>
+<link rel="stylesheet" href="./variables.css">
+<style>
+* {box-sizing:border-box}
+body {background:var(--bg);color:var(--text);font:var(--fs-body)/var(--line-body) system-ui,sans-serif;margin:0}
+main {max-width:720px;margin:auto;padding:var(--space-5)}
+h1 {font-size:var(--fs-page-title);line-height:var(--lh-page-title);font-weight:var(--weight-heading)}
+header,section,nav {display:flex;gap:var(--space-2);align-items:center;flex-wrap:wrap;justify-content:space-between}
+nav {justify-content:flex-start}
+section {margin-top:var(--space-4);border:1px solid var(--border);background:var(--surface);padding:var(--row-resource-pad) var(--space-4);border-radius:var(--radius-panel);box-shadow:var(--shadow-panel)}
+p {margin:var(--space-1) 0;color:var(--text-muted)}
+select,button {background:var(--surface);color:var(--text);font:inherit;min-height:var(--control-h);border:1px solid var(--control-border);padding-inline:var(--space-2);border-radius:var(--radius-control)}
+button {color:var(--color-on-accent);background:var(--primary);border-color:var(--primary);cursor:pointer}
+:focus-visible {outline:var(--focus-width) solid var(--primary);outline-offset:2px}
+</style></head>
+<body><main><header><h1>扩展视图示例</h1>
+<nav aria-label="示例外观">
+<select aria-label="主题" data-key="visualStyle"><option value="himind">HiMind</option><option value="paper">Paper</option><option value="graphite">Graphite</option></select>
+<select aria-label="明暗" data-key="colorMode"><option value="">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select>
+<select aria-label="密度" data-key="density"><option value="compact">紧凑</option><option value="comfortable">舒适</option></select>
+</nav></header>
+<section><div><strong>每日工作日志</strong><p role="status">定时同步已启用。只影响本页示例。</p></div><button type="button">暂停</button></section>
+</main><script>
+for (const select of document.querySelectorAll('select')) {
+  select.onchange=()=>{const root=document.documentElement;const key=select.dataset.key;
+    if(select.value)root.dataset[key]=select.value;else delete root.dataset[key];};
+}
+const action=document.querySelector('button');
+action.onclick=()=>{const pause=action.textContent==='暂停';action.textContent=pause?'启用':'暂停';
+  document.querySelector('[role="status"]').textContent='定时同步已'+(pause?'暂停':'启用')+'。只影响本页示例。';};
+</script></body></html>

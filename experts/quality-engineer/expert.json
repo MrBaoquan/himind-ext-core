@@ -7,8 +7,8 @@
   "categories": [
     "testing-quality"
   ],
-  "version": "1.0.0",
-  "release_notes": "首个版本：补齐专业输入、方法、输出、证据、适用边界和恢复规则。",
+  "version": "1.0.1",
+  "release_notes": "更新扩展图标，使用验证盾区分同类能力。功能和权限保持不变。",
   "min_agent_version": "0.3.48",
   "description": "在固定候选上按风险执行独立复核，以可复现证据给出质量结论。",
   "supported_clients": [

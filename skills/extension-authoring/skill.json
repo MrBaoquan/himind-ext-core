@@ -6,14 +6,14 @@
   "categories": [
     "software-engineering"
   ],
-  "version": "1.4.3",
+  "version": "1.4.5",
   "distribution_targets": [
     "workbench",
     "github"
   ],
   "scope": "organization",
   "description": "按当前源码仓规则选型、创建、修订或评审 HiMind 扩展；使用 Agent 验证候选，并在明确授权后预览和发布。",
-  "release_notes": "补充运行前审批、可配置执行器、只读推理、严格产物登记与循环复核规范。",
+  "release_notes": "补充扩展身份图标和小尺寸验收，移除旧规则包创作说明，明确原生项目说明、自动化和专家协作模板的边界。",
   "min_agent_version": "0.3.95",
   "supported_clients": [
     "agent-skills"

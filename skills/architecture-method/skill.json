@@ -6,14 +6,14 @@
   "categories": [
     "software-engineering"
   ],
-  "version": "1.0.0",
+  "version": "1.0.1",
   "scope": "organization",
   "distribution_targets": [
     "workbench",
     "github"
   ],
   "description": "比较系统边界与技术方案并形成可验证的决策及恢复路径，跨模块设计或演进时使用。",
-  "release_notes": "首个版本：质量属性场景、契约、方案取舍及迁移恢复判据。",
+  "release_notes": "更新扩展图标，使用架构树区分同类能力。功能和权限保持不变。",
   "min_agent_version": "0.3.47",
   "supported_clients": [
     "agent-skills"

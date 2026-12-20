@@ -1,5 +1,6 @@
 {
   "id": "com.himind.dingtalk-inbox",
+  "icon": "assets/icon.png",
   "name": "钉钉消息来源",
   "author": "马宝全",
   "categories": [
@@ -7,8 +8,8 @@
     "data-automation"
   ],
   "description": "为个人工作台提供消息来源、身份授权、反馈采集与经确认的回复。事项处理状态由工作台统一维护。",
-  "release_notes": "在个人工作台提供钉钉来源视图，按会话与消息去重，区分回复状态和事项状态。",
-  "version": "0.5.6",
+  "release_notes": "更新扩展图标，使用消息入箱区分同类能力。功能和权限保持不变。",
+  "version": "0.5.7",
   "capability_namespace": "dingtalk",
   "distribution_targets": [
     "workbench",

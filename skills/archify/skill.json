@@ -7,14 +7,14 @@
     "software-engineering",
     "docs-knowledge"
   ],
-  "version": "0.1.0",
+  "version": "0.1.1",
   "scope": "organization",
   "distribution_targets": [
     "workbench",
     "github"
   ],
   "description": "把仓库、系统或流程做成可交互架构图、代码诊断和可交付 SVG；用户要画图、梳理模块关系或做架构体检时使用。",
-  "release_notes": "首个版本：接入 10 类图、SVG 导出、代码分析与产物索引。",
+  "release_notes": "更新扩展图标，使用架构手册区分同类能力。功能和权限保持不变。",
   "min_agent_version": "0.3.47",
   "supported_clients": [
     "agent-skills"
@@ -130,4 +130,3 @@
     "references/analysis.md"
   ]
 }
-

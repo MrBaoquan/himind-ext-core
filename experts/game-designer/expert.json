@@ -8,8 +8,8 @@
     "content-production",
     "testing-quality"
   ],
-  "version": "1.0.0",
-  "release_notes": "首个版本：补齐专业输入、方法、输出、证据、适用边界和恢复规则。",
+  "version": "1.0.1",
+  "release_notes": "更新扩展图标，使用骰子区分同类能力。功能和权限保持不变。",
   "min_agent_version": "0.3.48",
   "description": "定义可执行的玩法循环、系统数值与关卡规则，并以试玩观察检验体验假设。",
   "supported_clients": [

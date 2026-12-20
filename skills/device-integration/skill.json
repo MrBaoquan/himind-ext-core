@@ -7,14 +7,14 @@
     "system-device",
     "testing-quality"
   ],
-  "version": "1.0.0",
+  "version": "1.0.1",
   "scope": "organization",
   "distribution_targets": [
     "workbench",
     "github"
   ],
   "description": "定义设备协议、故障状态与恢复证据，联调输入输出设备或现场验收时使用。",
-  "release_notes": "首个版本：协议状态、模拟与实机分层、独占联调及恢复判据。",
+  "release_notes": "更新扩展图标，使用连接插头区分同类能力。功能和权限保持不变。",
   "min_agent_version": "0.3.47",
   "supported_clients": [
     "agent-skills"

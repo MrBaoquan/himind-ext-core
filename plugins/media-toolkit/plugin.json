@@ -8,8 +8,8 @@
     "audio-sound"
   ],
   "description": "对图片、视频与音频做确定性处理与测量：图片批量转换、视频转换、图片转视频、媒体参数分析、抽帧拼图与响度曲线。",
-  "release_notes": "声明供其他插件调用的图片转换和媒体处理能力。",
-  "version": "2.4.2",
+  "release_notes": "更新扩展图标，使用胶片调节区分同类能力。功能和权限保持不变。",
+  "version": "2.4.3",
   "entry": "bin/media-toolkit.exe",
   "runtime": "process-jsonrpc-stdio",
   "storage": "managed-v1",

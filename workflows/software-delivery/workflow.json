@@ -1,14 +1,15 @@
 {
   "schema_version": "workflow_package.v1",
   "id": "com.himind.workflow.software-delivery",
-  "version": "1.1.4",
+  "icon": "assets/icon.png",
+  "version": "1.1.5",
   "distribution_targets": [
     "workbench",
     "github"
   ],
   "name": "软件交付（多角色）",
   "description": "从需求到 PR 草稿。批准后实施，测试修复完成后再只读审查。发布由人工另行确认。",
-  "release_notes": "测试修复和只读审查分开审批，沿用专家验收项与 Mission 恢复点，交付只生成草稿。",
+  "release_notes": "更新扩展图标，使用交付火箭区分同类能力。功能和权限保持不变。",
   "min_agent_version": "0.3.95",
   "local_requirements": {
     "platform": "windows",

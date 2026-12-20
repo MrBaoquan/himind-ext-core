@@ -7,14 +7,14 @@
     "content-production",
     "testing-quality"
   ],
-  "version": "1.0.0",
+  "version": "1.0.1",
   "scope": "organization",
   "distribution_targets": [
     "workbench",
     "github"
   ],
   "description": "把玩法目标转成可执行规则并通过可玩样本检验，设计循环、数值或关卡时使用。",
-  "release_notes": "首个版本：规则规格、数值推演、试玩观察与迭代判据。",
+  "release_notes": "更新扩展图标，使用游戏手柄区分同类能力。功能和权限保持不变。",
   "min_agent_version": "0.3.47",
   "supported_clients": [
     "agent-skills"
