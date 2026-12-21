@@ -93,6 +93,15 @@
           <p id="progress-text" class="hint"></p>
         </div>
 
+        <section id="job-work" hidden aria-label="工作跟进">
+          <div class="stage-actions">
+            <button type="button" id="job-link" class="ghost">交给助理跟进</button>
+            <button type="button" id="job-report" class="ghost" hidden>回报进展</button>
+            <button type="button" id="job-owner" class="ghost" hidden>联系负责人</button>
+            <button type="button" id="job-read" class="ghost">查询工作结果</button>
+          </div>
+          <p class="hint" id="job-receipt" role="status"></p>
+        </section>
         <div id="results" class="results" aria-live="polite"></div>
 
         <section class="history" aria-labelledby="history-title">

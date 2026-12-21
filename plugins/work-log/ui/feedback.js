@@ -408,7 +408,9 @@
           action('complete-item', '完成工作', item.id) : '') +
         '</div><div class="todo-work-actions" role="group" aria-label="工作项操作">' +
         action('conversation', handoffs.conversation ? '继续对话' : '在对话中处理', item.id) +
+        action('owner-contact', '联系负责人', item.id) +
         '<details class="todo-work-more"><summary class="btn subtle" aria-label="更多工作项操作">更多</summary><div class="todo-work-menu">' +
+        (!closed ? action('owner-link', '交给助理跟进', item.id) : '') +
         action('edit', '编辑工作项', item.id) +
         action('add-work-result', '关联成果', item.id) +
         (item.status !== 'in_progress' ? action('record-result', closed ? '补记进展' : '记录进展', item.id) +
@@ -1134,6 +1136,7 @@
       if (name === 'original' && /^https:\/\//i.test(value)) {
         return void run(() => invoke('work-log.link.open', { url: value }));
       }
+      if (item && ['owner-contact', 'owner-link'].includes(name)) return void run(() => window.contactWorkOwner(invoke, item, name === 'owner-link'));
       if (item && ['conversation', 'mission'].includes(name)) return void run(() => handoff(item, name));
     });
     document.addEventListener('click', event => {

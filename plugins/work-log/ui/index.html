@@ -7,8 +7,8 @@
     <!-- 资源带版本后缀：插件 UI 由 Agent 直接按路径提供，不带缓存头；版本号变化会让 WebView
          重新拉取 app.js/app.css，避免界面改版后仍显示旧脚本。改动前端资源时请同步提升。 -->
     <meta name="himind-appearance" content="2" />
-    <link rel="stylesheet" href="variables.css?v=0.33.14" />
-    <link rel="stylesheet" href="app.css?v=0.33.14" />
+    <link rel="stylesheet" href="variables.css?v=0.36.0" />
+    <link rel="stylesheet" href="app.css?v=0.36.0" />
   </head>
   <body>
     <header class="topbar" id="workbench-topbar">
@@ -67,6 +67,12 @@
           <button id="today-new-item" class="btn" type="button">新增工作项</button>
         </div>
       </div>
+      <form id="assistant-entry">
+        <select aria-label="联系负责人" id="assistant-owner"><option value="assistant">我的助理</option></select>
+        <input id="assistant-input" maxlength="1800" placeholder="询问进展或交办目标" aria-label="询问助理" />
+        <button class="btn" type="submit">在对话中打开</button>
+        <output id="assistant-signal"></output>
+      </form>
       <div id="today-workspace" class="today-workspace">
         <section class="today-pane">
           <header class="todo-pane-head"><h2>今日待办</h2></header>
@@ -475,11 +481,12 @@
       </section>
     </div>
 
-    <script src="dingtalk-picker.js?v=0.31.1"></script>
-    <script src="response-rules.js?v=0.33.14"></script>
-    <script src="live-inbox.js?v=0.33.14"></script>
-    <script src="project-picker.js?v=0.33.14"></script>
-    <script src="feedback.js?v=0.33.14"></script>
-    <script src="app.js?v=0.33.14"></script>
+    <script src="dingtalk-picker.js?v=0.36.0"></script>
+    <script src="response-rules.js?v=0.36.0"></script>
+    <script src="live-inbox.js?v=0.36.0"></script>
+    <script src="project-picker.js?v=0.36.0"></script>
+    <script src="feedback.js?v=0.36.0"></script>
+    <script src="assistant.js?v=0.36.0"></script>
+    <script src="app.js?v=0.36.0"></script>
   </body>
 </html>

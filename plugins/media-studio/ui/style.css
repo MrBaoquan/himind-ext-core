@@ -1,3 +1,4 @@
+[hidden] { display: none !important; }
 :root {
   --color-bg: #0f1115;
   --color-surface: #161a21;
@@ -187,6 +188,8 @@ textarea:focus, input:focus, select:focus { outline: 2px solid var(--color-prima
 .inline-feedback.warn { border-color: rgba(224, 179, 87, 0.35); background: rgba(224, 179, 87, 0.08); color: var(--color-warning); }
 .inline-feedback.ok { border-color: rgba(70, 193, 127, 0.35); background: rgba(70, 193, 127, 0.08); color: var(--color-success); }
 
+#job-work .stage-actions { flex-wrap: wrap; margin-bottom: var(--space-2); }
+#job-receipt { overflow-wrap: anywhere; }
 .stage-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
 .stage-actions { display: flex; align-items: center; gap: var(--space-2); }
 

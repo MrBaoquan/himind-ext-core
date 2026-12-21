@@ -8,8 +8,8 @@
     "docs-knowledge"
   ],
   "description": "整理钉钉反馈与个人待办，在 HiMind 对话中推进工作，并按项目回顾成果和工作日志。",
-  "release_notes": "个人工作台跟随 Agent 的配色与控件密度，优化暗色、键盘焦点和窄窗。",
-  "version": "0.33.14",
+  "release_notes": "今天页可询问助理、查看决策和验收风险，工作项可按来源关联长期负责人。",
+  "version": "0.36.0",
   "capability_namespace": "work-log",
   "distribution_targets": [
     "workbench",
@@ -3109,6 +3109,9 @@
         "id": "work-log.timeline",
         "external_capabilities": [
           "host.work-item.handoff.v1",
+          "host.work.read.v1",
+          "host.work.change.v1",
+          "host.work.contact.v1",
           "host.channel.stream.v1"
         ],
         "title": "个人工作台",

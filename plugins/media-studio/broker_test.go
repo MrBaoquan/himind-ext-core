@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -266,11 +267,10 @@ func TestPluginManifestDeclaresEveryCapability(t *testing.T) {
 			t.Fatalf("能力 %s 没有对应的命令入口", id)
 		}
 	}
-	// 视图要调用自己插件的能力，不需要 external_capabilities；
-	// 这里反过来确认没有多要权限。
+	// 唯一外部入口是宿主工作服务，禁止通配符、执行权限或工作台依赖。
 	for _, view := range manifest.Contributes.Views {
-		if len(view.ExternalCapabilities) > 0 {
-			t.Fatalf("媒体创作工具的视图不应申请外部能力: %v", view.ExternalCapabilities)
+		if !slices.Equal(view.ExternalCapabilities, []string{"host.work.read.v1", "host.work.change.v1", "host.work.contact.v1"}) {
+			t.Fatalf("媒体工作入口权限不匹配: %v", view.ExternalCapabilities)
 		}
 	}
 	deps := map[string]bool{}

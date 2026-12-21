@@ -8,8 +8,8 @@
     "content-production"
   ],
   "description": "把生图组织成可复现的交付：固化风格包、按矩阵批量出图、为每个产物留下生成血缘，并对已有素材按描述改图。",
-  "release_notes": "同步批次新增最小审核清单和 SHA-256 回执，原图、路径与提示词保留在本地作业中。",
-  "version": "0.1.1",
+  "release_notes": "从作业关联个人工作、回报生成进度和素材引用，也可直接联系负责人。",
+  "version": "0.2.0",
   "entry": "bin/media-studio.exe",
   "runtime": "process-jsonrpc-stdio",
   "storage": "managed-v1",
@@ -393,7 +393,8 @@
         "quick_access": true,
         "order": 61,
         "location": "plugin_navigation",
-        "entry": "ui/index.html"
+        "entry": "ui/index.html",
+        "external_capabilities": ["host.work.read.v1", "host.work.change.v1", "host.work.contact.v1"]
       }
     ],
     "commands": [

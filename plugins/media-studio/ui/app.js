@@ -278,9 +278,57 @@
   async function showJob(jobId) {
     const job = await fetchJob(jobId, true);
     if (!job) return;
+    const changed = state.job?.id !== job.id;
     state.job = job;
     renderJob();
+    el('job-work').hidden = false;
+    if (changed) {
+      el('job-owner').hidden = el('job-report').hidden = el('job-link').hidden = true;
+      el('job-receipt').textContent = '';
+      void jobWork('read', job);
+    }
     if (!TERMINAL_STATES.includes(job.state)) schedulePoll(jobId);
+  }
+
+  // Share job and media references only. Never send the prompt, files or output directory.
+  async function jobWork(action, job) {
+    const reference = 'media-job:' + job.id;
+    const project = job.workspace_root && job.workspace_root === workspaceRoot()
+      ? state.context?.workspace_project_id || '' : '';
+    const message = el('job-receipt');
+    const read = async () => (await bridgeInvoke('host.work.read.v1', { reference })).items[0];
+    try {
+      let work = await read();
+      if (job.id !== state.job?.id) return;
+      if (action === 'link' && !work) {
+        await bridgeInvoke('host.work.change.v1', {
+          op: 'create', request_id: crypto.randomUUID(), reference, project,
+          goal: '交付媒体矩阵 · ' + job.id, priority: 2, criteria: '核对生成数量、尺寸和素材引用'
+        });
+        work = await read();
+      }
+      if (action === 'report' && work) {
+        const files = (job.items || []).flatMap(item => item.files || []).map(f => f.media_id).filter(Boolean);
+        const progress = (STATE_LABEL[job.state] || job.state) + ' · ' + job.completed + '/' + job.total;
+        const evidence = files.length ? reference + ' · ' + files.slice(0, 32).join('、') : '';
+        if (work.progress !== progress || (evidence && !work.evidence.includes(evidence))) {
+          await bridgeInvoke('host.work.change.v1', {
+            op: 'report', id: work.id, request_id: crypto.randomUUID(), revision: work.revision,
+            progress, evidence, next: job.state === 'succeeded' ? '核对生成素材' : job.failed ? '排查失败单元格' : '跟进生成状态'
+          });
+          work = await read();
+        }
+      }
+      if (job.id !== state.job?.id) return;
+      if (action === 'owner' && work) await bridgeInvoke('host.work.contact.v1', { id: work.id });
+      el('job-link').hidden = !!work;
+      el('job-owner').hidden = !work;
+      el('job-report').hidden = work?.state !== 'active';
+      message.textContent = work ? [({active:'跟进中', delivered:'待验收', accepted:'已验收'})[work.state],
+        work.progress, work.next, ...work.evidence, ...work.verified].filter(Boolean).join(' · ') : '尚未关联。跟进只分享作业编号、进展和素材引用。';
+    } catch (error) {
+      if (job.id === state.job?.id) message.textContent = '工作服务不可用 · ' + describe(error);
+    }
   }
 
   function renderJob() {
@@ -535,6 +583,13 @@
       openLineage(card.getAttribute('data-media'));
     });
 
+    for (const action of ['read', 'link', 'report', 'owner']) {
+      const button = el('job-' + action);
+      button.addEventListener('click', async () => {
+        button.disabled = true;
+        try { await jobWork(action, state.job); } finally { button.disabled = false; }
+      });
+    }
     el('history-list').addEventListener('click', (event) => {
       const item = event.target.closest('[data-job]');
       if (!item) return;
