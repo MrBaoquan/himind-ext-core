@@ -325,7 +325,7 @@
       el('job-owner').hidden = !work;
       el('job-report').hidden = work?.state !== 'active';
       message.textContent = work ? [({active:'跟进中', delivered:'待验收', accepted:'已验收'})[work.state],
-        work.progress, work.next, ...work.evidence, ...work.verified].filter(Boolean).join(' · ') : '尚未关联。跟进只分享作业编号、进展和素材引用。';
+        work.owner_name && '主责 ' + work.owner_name, work.progress, work.next, ...work.evidence, ...work.verified].filter(Boolean).join(' · ') : '尚未关联。跟进只分享作业编号、进展和素材引用。';
     } catch (error) {
       if (job.id === state.job?.id) message.textContent = '工作服务不可用 · ' + describe(error);
     }

@@ -34,7 +34,7 @@
     try {
       const data = await call(read, {});
       const selected = owner.value;
-      owner.replaceChildren(...data.members.map(m => new Option(m.name, m.id)));
+      owner.replaceChildren(...data.members.map(m => new Option(m.id === 'assistant' && m.name !== '我的助理' ? '我的助理 · ' + m.name : m.name, m.id)));
       owner.value = data.members.some(m => m.id === selected) ? selected : 'assistant';
       signals.replaceChildren();
       const items = data.items.filter(w => w.state !== 'accepted');
@@ -47,7 +47,7 @@
         button.type = 'button';
         button.className = 'btn subtle';
         button.textContent = label + ' ' + matches.length;
-        button.title = matches.map(w => w.goal).join('\n');
+        button.title = matches.map(w => [w.owner_name, w.goal].filter(Boolean).join(' · ')).join('\n');
         button.addEventListener('click', () => call(contact, matches.length === 1
           ? { id: matches[0].id } : { draft: '有哪些' + label + '？' }).catch(fail));
         signals.append(button);
