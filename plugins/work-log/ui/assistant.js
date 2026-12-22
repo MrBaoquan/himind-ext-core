@@ -41,8 +41,11 @@
       for (const [label, matches] of [
         ['待决策', items.filter(w => w.decision)],
         ['待验收', items.filter(w => w.state === 'delivered')],
-        ['风险', items.filter(w => w.blocked || w.overdue || ['failed','canceled'].includes(w.run_state))]
+        ['风险', items.filter(w => w.blocked || ['failed','canceled'].includes(w.run_state))],
+        ['待确认计划', items.filter(w => w.run_state === 'awaiting_confirmation')],
+        ['待处理', items.filter(w => w.needs_action && w.run_state !== 'awaiting_confirmation')]
       ]) {
+        if (!matches.length) continue;
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'btn subtle';
@@ -52,6 +55,7 @@
           ? { id: matches[0].id } : { draft: '有哪些' + label + '？' }).catch(fail));
         signals.append(button);
       }
+      if (!signals.childElementCount) signals.textContent = '暂无待处理事项';
     } catch (error) { fail(error); }
   }
   entry.addEventListener('submit', async event => {
