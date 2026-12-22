@@ -38,7 +38,7 @@ func TestUIAssetVersionsMatchPluginVersion(t *testing.T) {
 	if manifest.Version == "" {
 		t.Fatal("plugin.json 缺少 version")
 	}
-	for _, asset := range []string{"app.css", "app.js", "feedback.js"} {
+	for _, asset := range []string{"app.css", "app.js", "feedback.js", "assistant.js"} {
 		if !strings.Contains(html, asset+"?v="+manifest.Version+`"`) {
 			t.Fatalf("资源 %s 未使用 plugin.json 的版本 %s", asset, manifest.Version)
 		}

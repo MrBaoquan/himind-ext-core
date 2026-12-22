@@ -3765,8 +3765,8 @@ body.today-active {
 #assistant-entry { display: flex; gap: 8px; align-items: center; padding: 8px 16px; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
 #assistant-entry :is(input, select) { background: var(--panel); color: var(--ink); border: 1px solid var(--line); padding: 7px; border-radius: var(--radius-sm); min-width: 0; max-width: 100%; }
 #assistant-input { flex: 1 1 160px; }
-#assistant-signal { display: flex; gap: 4px; overflow-x: auto; font-size: 12px; color: var(--meta); }
-#assistant-signal button { flex: none; }
+#assistant-signal { display: flex; gap: 4px; flex-wrap: wrap; min-width: 0; max-width: 100%; font-size: 12px; color: var(--meta); }
+#assistant-signal button { max-width: min(100%, 28em); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
 .today-workspace {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(260px, 2fr);
