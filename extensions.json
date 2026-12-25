@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "repository": "https://github.com/MrBaoquan/himind-extensions.git",
-  "distribution_id": "mrbaoquan/himind-extensions",
+  "repository": "https://github.com/MrBaoquan/himind-ext-core.git",
+  "distribution_id": "mrbaoquan/himind-ext-core",
   "channel": "stable",
   "catalog_id": "public",
   "default_distribution_targets": [
@@ -59,11 +59,6 @@
     },
     {
       "type": "plugin",
-      "id": "com.himind.iostudio",
-      "path": "plugins/iostudio"
-    },
-    {
-      "type": "plugin",
       "id": "com.himind.work-log",
       "path": "plugins/work-log"
     },
@@ -116,11 +111,6 @@
       "type": "skill",
       "id": "com.himind.skill.work-log",
       "path": "skills/work-log"
-    },
-    {
-      "type": "skill",
-      "id": "com.mrbaoquan.skill.unihper-unity-development",
-      "path": "skills/unihper-unity-development"
     },
     {
       "type": "workflow",
@@ -194,11 +184,6 @@
     },
     {
       "type": "expert",
-      "id": "com.himind.expert.exhibit-experience-designer",
-      "path": "experts/exhibit-experience-designer"
-    },
-    {
-      "type": "expert",
       "id": "com.himind.expert.device-integration-engineer",
       "path": "experts/device-integration-engineer"
     },
@@ -239,11 +224,6 @@
     },
     {
       "type": "skill",
-      "id": "com.himind.skill.exhibit-experience",
-      "path": "skills/exhibit-experience"
-    },
-    {
-      "type": "skill",
       "id": "com.himind.skill.device-integration",
       "path": "skills/device-integration"
     },
@@ -251,11 +231,6 @@
       "type": "skill",
       "id": "com.himind.skill.video-motion-authoring",
       "path": "skills/video-motion-authoring"
-    },
-    {
-      "type": "skill",
-      "id": "com.himind.skill.iostudio-debug-assistant",
-      "path": "skills/iostudio-debug-assistant"
     },
     {
       "type": "skill",
@@ -345,5 +320,8 @@
   ],
   "retired_plugin_ids": [
     "com.himind.work-log-collector"
+  ],
+  "dependency_catalogs": [
+    "../himind-ext-products/.himind/catalog.json"
   ]
 }
