@@ -27,7 +27,7 @@
       "channel": "stable",
       "dependencies": [],
       "description": "采集公开科技热点仓库并按领域规则筛选、与历史台账对比，生成可归档的网页报告。",
-      "download_url": "https://github.com/MrBaoquan/himind-extensions/releases/download/plugin%2Fcom.himind.tech-radar@0.4.3/com.himind.tech-radar-0.4.3.hmpkg",
+      "download_url": "https://github.com/MrBaoquan/himind-ext-core/releases/download/plugin%2Fcom.himind.tech-radar@0.4.3/com.himind.tech-radar-0.4.3.hmpkg",
       "file_name": "com.himind.tech-radar-0.4.3.hmpkg",
       "file_size": 5194475,
       "governance": "optional",
@@ -79,7 +79,7 @@
       "channel": "stable",
       "dependencies": [],
       "description": "采集公开科技热点仓库并按领域规则筛选、与历史台账对比，生成可归档的网页报告，并自带历史归档视图。",
-      "download_url": "https://github.com/MrBaoquan/himind-extensions/releases/download/plugin%2Fcom.himind.tech-radar@0.4.2/com.himind.tech-radar-0.4.2.hmpkg",
+      "download_url": "https://github.com/MrBaoquan/himind-ext-core/releases/download/plugin%2Fcom.himind.tech-radar@0.4.2/com.himind.tech-radar-0.4.2.hmpkg",
       "file_name": "com.himind.tech-radar-0.4.2.hmpkg",
       "file_size": 5194487,
       "governance": "optional",
@@ -131,14 +131,14 @@
       "channel": "stable",
       "dependencies": [],
       "description": "检索 UI/UX 风格、配色、字体、图表与技术栈指南，并生成结构化设计系统建议。",
-      "download_url": "https://github.com/MrBaoquan/himind-extensions/releases/download/plugin%2Fcom.himind.ui-ux-design-tools@0.3.0/com.himind.ui-ux-design-tools-0.3.0.hmpkg",
+      "download_url": "https://github.com/MrBaoquan/himind-ext-core/releases/download/plugin%2Fcom.himind.ui-ux-design-tools@0.3.0/com.himind.ui-ux-design-tools-0.3.0.hmpkg",
       "file_name": "com.himind.ui-ux-design-tools-0.3.0.hmpkg",
       "file_size": 6541607,
       "governance": "optional",
       "icon": {
         "sha256": "3f00d73d9bb96e83d3f3b7daf6dca267203731d057d60d2a521cefce6bdd65a3",
         "source": "author",
-        "url": "https://github.com/MrBaoquan/himind-extensions/releases/download/plugin%2Fcom.himind.ui-ux-design-tools@0.3.0/com.himind.ui-ux-design-tools-0.3.0-icon.png"
+        "url": "https://github.com/MrBaoquan/himind-ext-core/releases/download/plugin%2Fcom.himind.ui-ux-design-tools@0.3.0/com.himind.ui-ux-design-tools-0.3.0-icon.png"
       },
       "install_mode": "prompt",
       "managed": false,
@@ -214,14 +214,14 @@
       "channel": "stable",
       "dependencies": [],
       "description": "提供微信小程序/小游戏的 CI 交付、开发者工具控制、自动化、调试与云开发能力。",
-      "download_url": "https://github.com/MrBaoquan/himind-extensions/releases/download/plugin%2Fcom.himind.wechat-miniprogram-tools@0.4.2/com.himind.wechat-miniprogram-tools-0.4.2.hmpkg",
+      "download_url": "https://github.com/MrBaoquan/himind-ext-core/releases/download/plugin%2Fcom.himind.wechat-miniprogram-tools@0.4.2/com.himind.wechat-miniprogram-tools-0.4.2.hmpkg",
       "file_name": "com.himind.wechat-miniprogram-tools-0.4.2.hmpkg",
       "file_size": 2754402,
       "governance": "optional",
       "icon": {
         "sha256": "31d65297ff9f155c3804f634f20868852e09f0ef4599b253cb14a82361347563",
         "source": "author",
-        "url": "https://github.com/MrBaoquan/himind-extensions/releases/download/plugin%2Fcom.himind.wechat-miniprogram-tools@0.4.2/com.himind.wechat-miniprogram-tools-0.4.2-icon.png"
+        "url": "https://github.com/MrBaoquan/himind-ext-core/releases/download/plugin%2Fcom.himind.wechat-miniprogram-tools@0.4.2/com.himind.wechat-miniprogram-tools-0.4.2-icon.png"
       },
       "install_mode": "prompt",
       "managed": false,
@@ -284,7 +284,7 @@
       "channel": "stable",
       "dependencies": [],
       "description": "提供微信小程序项目检查、依赖准备、测试、构建、预览、体验版上传、审核材料、发布记录和回滚证据能力。",
-      "download_url": "https://github.com/MrBaoquan/himind-extensions/releases/download/plugin%2Fcom.himind.wechat-miniprogram-tools@0.3.13/com.himind.wechat-miniprogram-tools-0.3.13.hmpkg",
+      "download_url": "https://github.com/MrBaoquan/himind-ext-core/releases/download/plugin%2Fcom.himind.wechat-miniprogram-tools@0.3.13/com.himind.wechat-miniprogram-tools-0.3.13.hmpkg",
       "file_name": "com.himind.wechat-miniprogram-tools-0.3.13.hmpkg",
       "file_size": 2585241,
       "governance": "optional",
@@ -381,14 +381,14 @@
       "channel": "stable",
       "dependencies": [],
       "description": "以按日工作日志为核心，含当前工作台（项目状态、优先级、下一步、完成）、工作项、每日时间块计划与容量校验；按项目/功能/工时聚合报告，支持导出导入、备份恢复与重扫对账。",
-      "download_url": "https://github.com/MrBaoquan/himind-extensions/releases/download/plugin%2Fcom.himind.work-log@0.15.0/com.himind.work-log-0.15.0.hmpkg",
+      "download_url": "https://github.com/MrBaoquan/himind-ext-core/releases/download/plugin%2Fcom.himind.work-log@0.15.0/com.himind.work-log-0.15.0.hmpkg",
       "file_name": "com.himind.work-log-0.15.0.hmpkg",
       "file_size": 3027485,
       "governance": "optional",
       "icon": {
         "sha256": "a0d8c994cdc031a82dd341bbbd9927d5b2f7d01a1c6eb0d905895877180660d1",
         "source": "author",
-        "url": "https://github.com/MrBaoquan/himind-extensions/releases/download/plugin%2Fcom.himind.work-log@0.15.0/com.himind.work-log-0.15.0-icon.png"
+        "url": "https://github.com/MrBaoquan/himind-ext-core/releases/download/plugin%2Fcom.himind.work-log@0.15.0/com.himind.work-log-0.15.0-icon.png"
       },
       "install_mode": "prompt",
       "managed": false,
@@ -432,7 +432,7 @@
       "channel": "stable",
       "dependencies": [],
       "description": "根据 Git 或 SVN 的真实差异生成提交摘要，并且只执行用户明确确认的提交。",
-      "download_url": "https://github.com/MrBaoquan/himind-extensions/releases/download/skill%2Fcom.himind.skill.git-svn-commit-summary@1.1.1/com.himind.skill.git-svn-commit-summary-1.1.1.hmskill",
+      "download_url": "https://github.com/MrBaoquan/himind-ext-core/releases/download/skill%2Fcom.himind.skill.git-svn-commit-summary@1.1.1/com.himind.skill.git-svn-commit-summary-1.1.1.hmskill",
       "file_name": "com.himind.skill.git-svn-commit-summary-1.1.1.hmskill",
       "file_size": 4435,
       "install_mode": "prompt",
@@ -476,7 +476,7 @@
       "channel": "stable",
       "dependencies": [],
       "description": "通过 MCP 完成任务后复盘使用体验，输出可落地的优化需求项。",
-      "download_url": "https://github.com/MrBaoquan/himind-extensions/releases/download/skill%2Fcom.himind.skill.mcp-experience-feedback@1.0.1/com.himind.skill.mcp-experience-feedback-1.0.1.hmskill",
+      "download_url": "https://github.com/MrBaoquan/himind-ext-core/releases/download/skill%2Fcom.himind.skill.mcp-experience-feedback@1.0.1/com.himind.skill.mcp-experience-feedback-1.0.1.hmskill",
       "file_name": "com.himind.skill.mcp-experience-feedback-1.0.1.hmskill",
       "file_size": 6818,
       "install_mode": "prompt",
@@ -531,7 +531,7 @@
           "required": true,
           "sha256": "bade1c3d74c77ae03589ec2841c6ca74691cf6eacc95b6c18b51849522dae480",
           "source": {
-            "artifact_url": "https://github.com/MrBaoquan/himind-extensions/releases/download/plugin%2Fcom.himind.software-distribution@1.3.0/com.himind.software-distribution-1.3.0.hmpkg",
+            "artifact_url": "https://github.com/MrBaoquan/himind-ext-core/releases/download/plugin%2Fcom.himind.software-distribution@1.3.0/com.himind.software-distribution-1.3.0.hmpkg",
             "id": "github:MrBaoquan/himind-extensions",
             "kind": "github",
             "reference": "plugin/com.himind.software-distribution@1.3.0",
@@ -541,7 +541,7 @@
         }
       ],
       "description": "为 WPF 与 Unity 项目做分发接入检查、制品校验和更新验证。",
-      "download_url": "https://github.com/MrBaoquan/himind-extensions/releases/download/skill%2Fcom.himind.skill.software-distribution@1.4.0/com.himind.skill.software-distribution-1.4.0.hmskill",
+      "download_url": "https://github.com/MrBaoquan/himind-ext-core/releases/download/skill%2Fcom.himind.skill.software-distribution@1.4.0/com.himind.skill.software-distribution-1.4.0.hmskill",
       "file_name": "com.himind.skill.software-distribution-1.4.0.hmskill",
       "file_size": 4882,
       "install_mode": "prompt",
@@ -605,7 +605,7 @@
           "required": true,
           "sha256": "9ead5149b025b088ad64aaeb709a275067710cab9593ec5a9358c2f1d19ef300",
           "source": {
-            "artifact_url": "https://github.com/MrBaoquan/himind-extensions/releases/download/plugin%2Fcom.himind.software-distribution@1.2.4/com.himind.software-distribution-1.2.4.hmpkg",
+            "artifact_url": "https://github.com/MrBaoquan/himind-ext-core/releases/download/plugin%2Fcom.himind.software-distribution@1.2.4/com.himind.software-distribution-1.2.4.hmpkg",
             "id": "github:MrBaoquan/himind-extensions",
             "kind": "github",
             "reference": "plugin/com.himind.software-distribution@1.2.4",
@@ -615,7 +615,7 @@
         }
       ],
       "description": "为 WPF 与 Unity 项目做分发接入检查、制品校验和更新验证。",
-      "download_url": "https://github.com/MrBaoquan/himind-extensions/releases/download/skill%2Fcom.himind.skill.software-distribution@1.3.3/com.himind.skill.software-distribution-1.3.3.hmskill",
+      "download_url": "https://github.com/MrBaoquan/himind-ext-core/releases/download/skill%2Fcom.himind.skill.software-distribution@1.3.3/com.himind.skill.software-distribution-1.3.3.hmskill",
       "file_name": "com.himind.skill.software-distribution-1.3.3.hmskill",
       "file_size": 4870,
       "install_mode": "prompt",
@@ -666,13 +666,13 @@
       "channel": "stable",
       "dependencies": [],
       "description": "定义软件开发 UI/UX 规范并据此审查界面，给出问题清单与验收标准。",
-      "download_url": "https://github.com/MrBaoquan/himind-extensions/releases/download/skill%2Fcom.himind.skill.software-ui-spec@1.1.0/com.himind.skill.software-ui-spec-1.1.0.hmskill",
+      "download_url": "https://github.com/MrBaoquan/himind-ext-core/releases/download/skill%2Fcom.himind.skill.software-ui-spec@1.1.0/com.himind.skill.software-ui-spec-1.1.0.hmskill",
       "file_name": "com.himind.skill.software-ui-spec-1.1.0.hmskill",
       "file_size": 64748,
       "icon": {
         "sha256": "515b801b25313db0f035d810eff98a322baf430d1178a72e8b190624b6b5c078",
         "source": "author",
-        "url": "https://github.com/MrBaoquan/himind-extensions/releases/download/skill%2Fcom.himind.skill.software-ui-spec@1.1.0/com.himind.skill.software-ui-spec-1.1.0-icon.png"
+        "url": "https://github.com/MrBaoquan/himind-ext-core/releases/download/skill%2Fcom.himind.skill.software-ui-spec@1.1.0/com.himind.skill.software-ui-spec-1.1.0-icon.png"
       },
       "install_mode": "prompt",
       "managed": false,
@@ -713,7 +713,7 @@
       "channel": "stable",
       "dependencies": [],
       "description": "定义软件开发 UI/UX 规范并据此审查界面，给出问题清单与验收标准。",
-      "download_url": "https://github.com/MrBaoquan/himind-extensions/releases/download/skill%2Fcom.himind.skill.software-ui-spec@1.0.1/com.himind.skill.software-ui-spec-1.0.1.hmskill",
+      "download_url": "https://github.com/MrBaoquan/himind-ext-core/releases/download/skill%2Fcom.himind.skill.software-ui-spec@1.0.1/com.himind.skill.software-ui-spec-1.0.1.hmskill",
       "file_name": "com.himind.skill.software-ui-spec-1.0.1.hmskill",
       "file_size": 11244,
       "install_mode": "prompt",
@@ -755,13 +755,13 @@
       "channel": "stable",
       "dependencies": [],
       "description": "把无障碍要求落成可运行的界面实现，覆盖语义角色、键盘路径、焦点管理、读屏标签与平台映射；当要实现或排查无障碍、准备无障碍验收时使用。",
-      "download_url": "https://github.com/MrBaoquan/himind-extensions/releases/download/skill%2Fcom.himind.skill.ui-accessibility@1.0.0/com.himind.skill.ui-accessibility-1.0.0.hmskill",
+      "download_url": "https://github.com/MrBaoquan/himind-ext-core/releases/download/skill%2Fcom.himind.skill.ui-accessibility@1.0.0/com.himind.skill.ui-accessibility-1.0.0.hmskill",
       "file_name": "com.himind.skill.ui-accessibility-1.0.0.hmskill",
       "file_size": 31852,
       "icon": {
         "sha256": "a95b28f8f711850fd18673fad90615bb4301a9b3502d779e547a26e0b9f04c34",
         "source": "author",
-        "url": "https://github.com/MrBaoquan/himind-extensions/releases/download/skill%2Fcom.himind.skill.ui-accessibility@1.0.0/com.himind.skill.ui-accessibility-1.0.0-icon.png"
+        "url": "https://github.com/MrBaoquan/himind-ext-core/releases/download/skill%2Fcom.himind.skill.ui-accessibility@1.0.0/com.himind.skill.ui-accessibility-1.0.0-icon.png"
       },
       "install_mode": "prompt",
       "managed": false,
@@ -802,13 +802,13 @@
       "channel": "stable",
       "dependencies": [],
       "description": "打磨界面的工艺细节，覆盖同心圆角、光学对齐、阴影分层、数字对齐、命中区、过渡范围与动效手感；当界面能用但观感粗糙、扁平或跳动时使用。",
-      "download_url": "https://github.com/MrBaoquan/himind-extensions/releases/download/skill%2Fcom.himind.skill.ui-craft@1.0.0/com.himind.skill.ui-craft-1.0.0.hmskill",
+      "download_url": "https://github.com/MrBaoquan/himind-ext-core/releases/download/skill%2Fcom.himind.skill.ui-craft@1.0.0/com.himind.skill.ui-craft-1.0.0.hmskill",
       "file_name": "com.himind.skill.ui-craft-1.0.0.hmskill",
       "file_size": 24761,
       "icon": {
         "sha256": "6092fe4a5f2fc0357d174405ee9e6bde20f9f678c86da9feff517ecff7356185",
         "source": "author",
-        "url": "https://github.com/MrBaoquan/himind-extensions/releases/download/skill%2Fcom.himind.skill.ui-craft@1.0.0/com.himind.skill.ui-craft-1.0.0-icon.png"
+        "url": "https://github.com/MrBaoquan/himind-ext-core/releases/download/skill%2Fcom.himind.skill.ui-craft@1.0.0/com.himind.skill.ui-craft-1.0.0-icon.png"
       },
       "install_mode": "prompt",
       "managed": false,
@@ -863,7 +863,7 @@
           "required": true,
           "sha256": "c3c4b738fab52daee825f20e184245046edf1bd415ff00809967da9162955c06",
           "source": {
-            "artifact_url": "https://github.com/MrBaoquan/himind-extensions/releases/download/plugin%2Fcom.himind.ui-ux-design-tools@0.3.0/com.himind.ui-ux-design-tools-0.3.0.hmpkg",
+            "artifact_url": "https://github.com/MrBaoquan/himind-ext-core/releases/download/plugin%2Fcom.himind.ui-ux-design-tools@0.3.0/com.himind.ui-ux-design-tools-0.3.0.hmpkg",
             "id": "github:MrBaoquan/himind-extensions",
             "kind": "github",
             "reference": "plugin/com.himind.ui-ux-design-tools@0.3.0",
@@ -873,13 +873,13 @@
         }
       ],
       "description": "根据产品、平台与用户目标生成设计系统方向，读取项目设计约束、受控维护设计系统文件、校验令牌并指导界面落地；当用户新建或改版界面、选择风格配色字体、生成设计系统或统一组件规则时使用。",
-      "download_url": "https://github.com/MrBaoquan/himind-extensions/releases/download/skill%2Fcom.himind.skill.ui-ux-design-assistant@0.3.1/com.himind.skill.ui-ux-design-assistant-0.3.1.hmskill",
+      "download_url": "https://github.com/MrBaoquan/himind-ext-core/releases/download/skill%2Fcom.himind.skill.ui-ux-design-assistant@0.3.1/com.himind.skill.ui-ux-design-assistant-0.3.1.hmskill",
       "file_name": "com.himind.skill.ui-ux-design-assistant-0.3.1.hmskill",
       "file_size": 68303,
       "icon": {
         "sha256": "a2ce8fcf028fe6a352c69b6848f2750ed2f582a238a49a5065212bceb3f5b2a0",
         "source": "author",
-        "url": "https://github.com/MrBaoquan/himind-extensions/releases/download/skill%2Fcom.himind.skill.ui-ux-design-assistant@0.3.1/com.himind.skill.ui-ux-design-assistant-0.3.1-icon.png"
+        "url": "https://github.com/MrBaoquan/himind-ext-core/releases/download/skill%2Fcom.himind.skill.ui-ux-design-assistant@0.3.1/com.himind.skill.ui-ux-design-assistant-0.3.1-icon.png"
       },
       "install_mode": "prompt",
       "managed": false,
@@ -957,7 +957,7 @@
           "required": true,
           "sha256": "345625dbfa6d4ad8e85b921ca7bbb246d66437c223ec19d33075870258b2b9c8",
           "source": {
-            "artifact_url": "https://github.com/MrBaoquan/himind-extensions/releases/download/plugin%2Fcom.himind.wechat-miniprogram-tools@0.4.2/com.himind.wechat-miniprogram-tools-0.4.2.hmpkg",
+            "artifact_url": "https://github.com/MrBaoquan/himind-ext-core/releases/download/plugin%2Fcom.himind.wechat-miniprogram-tools@0.4.2/com.himind.wechat-miniprogram-tools-0.4.2.hmpkg",
             "id": "github:MrBaoquan/himind-extensions",
             "kind": "github",
             "reference": "plugin/com.himind.wechat-miniprogram-tools@0.4.2",
@@ -967,13 +967,13 @@
         }
       ],
       "description": "面向微信小程序与小游戏开发，指导项目检查、开发者工具控制、编译预览、页面自动化、调试取证、云开发与体验版交付；当用户提到微信开发者工具、小程序模拟器、预览上传、console/network、云函数或云数据库时使用。",
-      "download_url": "https://github.com/MrBaoquan/himind-extensions/releases/download/skill%2Fcom.mrbaoquan.skill.wechat-miniprogram-assistant@0.1.2/com.mrbaoquan.skill.wechat-miniprogram-assistant-0.1.2.hmskill",
+      "download_url": "https://github.com/MrBaoquan/himind-ext-core/releases/download/skill%2Fcom.mrbaoquan.skill.wechat-miniprogram-assistant@0.1.2/com.mrbaoquan.skill.wechat-miniprogram-assistant-0.1.2.hmskill",
       "file_name": "com.mrbaoquan.skill.wechat-miniprogram-assistant-0.1.2.hmskill",
       "file_size": 63728,
       "icon": {
         "sha256": "969d7bb877537bb6af4e67b209c6a5161e7094705f34035d357ecae364ae1cf6",
         "source": "author",
-        "url": "https://github.com/MrBaoquan/himind-extensions/releases/download/skill%2Fcom.mrbaoquan.skill.wechat-miniprogram-assistant@0.1.2/com.mrbaoquan.skill.wechat-miniprogram-assistant-0.1.2-icon.png"
+        "url": "https://github.com/MrBaoquan/himind-ext-core/releases/download/skill%2Fcom.mrbaoquan.skill.wechat-miniprogram-assistant@0.1.2/com.mrbaoquan.skill.wechat-miniprogram-assistant-0.1.2-icon.png"
       },
       "install_mode": "prompt",
       "managed": false,
@@ -1032,7 +1032,7 @@
           "required": true,
           "sha256": "bade1c3d74c77ae03589ec2841c6ca74691cf6eacc95b6c18b51849522dae480",
           "source": {
-            "artifact_url": "https://github.com/MrBaoquan/himind-extensions/releases/download/plugin%2Fcom.himind.software-distribution@1.3.0/com.himind.software-distribution-1.3.0.hmpkg",
+            "artifact_url": "https://github.com/MrBaoquan/himind-ext-core/releases/download/plugin%2Fcom.himind.software-distribution@1.3.0/com.himind.software-distribution-1.3.0.hmpkg",
             "id": "github:MrBaoquan/himind-extensions",
             "kind": "github",
             "reference": "plugin/com.himind.software-distribution@1.3.0",
@@ -1042,7 +1042,7 @@
         }
       ],
       "description": "对已构建制品完成接入检查、制品校验、渠道发布与更新验证，发布凭据不经过 AI。",
-      "download_url": "https://github.com/MrBaoquan/himind-extensions/releases/download/workflow%2Fcom.himind.workflow.software-release@1.1.0/com.himind.workflow.software-release-1.1.0.hmwf",
+      "download_url": "https://github.com/MrBaoquan/himind-ext-core/releases/download/workflow%2Fcom.himind.workflow.software-release@1.1.0/com.himind.workflow.software-release-1.1.0.hmwf",
       "extension_lock": {
         "dependencies": [
           {
@@ -1146,7 +1146,7 @@
           "required": true,
           "sha256": "4c6a58c3658d73232b59eb4a406dc392bf0bfec74b22267bfd676471d6d7779d",
           "source": {
-            "artifact_url": "https://github.com/MrBaoquan/himind-extensions/releases/download/plugin%2Fcom.himind.software-distribution@1.2.5/com.himind.software-distribution-1.2.5.hmpkg",
+            "artifact_url": "https://github.com/MrBaoquan/himind-ext-core/releases/download/plugin%2Fcom.himind.software-distribution@1.2.5/com.himind.software-distribution-1.2.5.hmpkg",
             "id": "github:MrBaoquan/himind-extensions",
             "kind": "github",
             "reference": "plugin/com.himind.software-distribution@1.2.5",
@@ -1156,7 +1156,7 @@
         }
       ],
       "description": "对已构建制品完成接入检查、制品校验、渠道发布与更新验证，发布凭据不经过 AI。",
-      "download_url": "https://github.com/MrBaoquan/himind-extensions/releases/download/workflow%2Fcom.himind.workflow.software-release@1.0.4/com.himind.workflow.software-release-1.0.4.hmwf",
+      "download_url": "https://github.com/MrBaoquan/himind-ext-core/releases/download/workflow%2Fcom.himind.workflow.software-release@1.0.4/com.himind.workflow.software-release-1.0.4.hmwf",
       "extension_lock": {
         "dependencies": [
           {
@@ -1260,7 +1260,7 @@
           "required": true,
           "sha256": "4c6a58c3658d73232b59eb4a406dc392bf0bfec74b22267bfd676471d6d7779d",
           "source": {
-            "artifact_url": "https://github.com/MrBaoquan/himind-extensions/releases/download/plugin%2Fcom.himind.software-distribution@1.2.5/com.himind.software-distribution-1.2.5.hmpkg",
+            "artifact_url": "https://github.com/MrBaoquan/himind-ext-core/releases/download/plugin%2Fcom.himind.software-distribution@1.2.5/com.himind.software-distribution-1.2.5.hmpkg",
             "id": "github:MrBaoquan/himind-extensions",
             "kind": "github",
             "reference": "plugin/com.himind.software-distribution@1.2.5",
@@ -1270,7 +1270,7 @@
         }
       ],
       "description": "对已构建制品完成接入检查、制品校验、渠道发布与更新验证，发布凭据不经过 AI。",
-      "download_url": "https://github.com/MrBaoquan/himind-extensions/releases/download/workflow%2Fcom.himind.workflow.software-release@1.0.3/com.himind.workflow.software-release-1.0.3.hmwf",
+      "download_url": "https://github.com/MrBaoquan/himind-ext-core/releases/download/workflow%2Fcom.himind.workflow.software-release@1.0.3/com.himind.workflow.software-release-1.0.3.hmwf",
       "extension_lock": {
         "dependencies": [
           {
@@ -1374,7 +1374,7 @@
           "required": true,
           "sha256": "9ead5149b025b088ad64aaeb709a275067710cab9593ec5a9358c2f1d19ef300",
           "source": {
-            "artifact_url": "https://github.com/MrBaoquan/himind-extensions/releases/download/plugin%2Fcom.himind.software-distribution@1.2.4/com.himind.software-distribution-1.2.4.hmpkg",
+            "artifact_url": "https://github.com/MrBaoquan/himind-ext-core/releases/download/plugin%2Fcom.himind.software-distribution@1.2.4/com.himind.software-distribution-1.2.4.hmpkg",
             "id": "github:MrBaoquan/himind-extensions",
             "kind": "github",
             "reference": "plugin/com.himind.software-distribution@1.2.4",
@@ -1384,7 +1384,7 @@
         }
       ],
       "description": "对已构建制品完成接入检查、制品校验、渠道发布与更新验证，发布凭据不经过 AI。",
-      "download_url": "https://github.com/MrBaoquan/himind-extensions/releases/download/workflow%2Fcom.himind.workflow.software-release@1.0.2/com.himind.workflow.software-release-1.0.2.hmwf",
+      "download_url": "https://github.com/MrBaoquan/himind-ext-core/releases/download/workflow%2Fcom.himind.workflow.software-release@1.0.2/com.himind.workflow.software-release-1.0.2.hmwf",
       "extension_lock": {
         "dependencies": [
           {
@@ -1478,7 +1478,7 @@
       "channel": "stable",
       "dependencies": [],
       "description": "按领域采集公开科技仓库，用历史快照算星数增量，由内置 AI 给出解读，产出按天归档的网页报告。零参数即可启动。",
-      "download_url": "https://github.com/MrBaoquan/himind-extensions/releases/download/workflow%2Fcom.himind.workflow.tech-radar@0.4.4/com.himind.workflow.tech-radar-0.4.4.hmwf",
+      "download_url": "https://github.com/MrBaoquan/himind-ext-core/releases/download/workflow%2Fcom.himind.workflow.tech-radar@0.4.4/com.himind.workflow.tech-radar-0.4.4.hmwf",
       "extension_lock": {
         "dependencies": [],
         "environment": {
