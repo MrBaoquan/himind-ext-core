@@ -1,0 +1,31 @@
+{
+  "id": "com.himind.skill.docs-as-code",
+  "name": "Docs-as-Code 规范",
+  "author": "马宝全",
+  "categories": [
+    "docs-knowledge",
+    "software-engineering"
+  ],
+  "version": "0.1.0",
+  "distribution_targets": [
+    "workbench",
+    "github"
+  ],
+  "scope": "organization",
+  "description": "平台无关的软件产品与技术文档 Docs-as-Code 编写、5 段式信息架构组织、内外受众隔离与防漂移审查规范。",
+  "release_notes": "0.1.0：沉淀平台无关的通用 Docs-as-Code 信息架构、事实源同步与文档质量评审规范。",
+  "min_agent_version": "0.3.94",
+  "supported_clients": [
+    "agent-skills"
+  ],
+  "capabilities": [],
+  "plugin_dependencies": [],
+  "risk_summary": "仅在用户授权的代码仓库内读写 Markdown、OpenAPI/Schema 与文档配置，不执行未经授权的外部发布。",
+  "contents": [
+    "skill.json",
+    "SKILL.md",
+    "agents/openai.yaml",
+    "references/ia-template.md",
+    "references/review-checklist.md"
+  ]
+}

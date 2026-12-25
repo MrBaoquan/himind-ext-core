@@ -1,0 +1,4 @@
+interface:
+  display_name: "HiMind 工作台协作"
+  short_description: "检索与发布工作台开发文档、查询知识库与托管站点，并按红线协同工作台能力"
+  default_prompt: "使用 $himind-workbench 读取或协同 HiMind 工作台能力（开发文档、知识库、托管站点或操作状态），按最小权限与安全红线执行。"

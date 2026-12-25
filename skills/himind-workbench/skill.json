@@ -1,0 +1,32 @@
+{
+  "id": "com.himind.skill.himind-workbench",
+  "name": "HiMind 工作台协作",
+  "author": "马宝全",
+  "categories": [
+    "docs-knowledge",
+    "collaboration-delivery"
+  ],
+  "version": "0.1.0",
+  "distribution_targets": [
+    "workbench"
+  ],
+  "scope": "organization",
+  "description": "面向 HiMind 工作台通用控制面能力的 AI 协作指南，涵盖开发文档检索与发布接入、知识库检索、托管站点、异步长任务与安全审批边界。",
+  "release_notes": "0.1.0：建立工作台通用控制面协作指南，解耦通用文档发布、知识检索、站点与专项技能路由。",
+  "min_agent_version": "0.3.94",
+  "supported_clients": [
+    "agent-skills"
+  ],
+  "capabilities": [],
+  "plugin_dependencies": [],
+  "risk_summary": "默认只读查询工作台文档、知识库与操作状态；涉及发布文档、部署站点或变更组织资源时须先确认范围与权限。",
+  "contents": [
+    "skill.json",
+    "SKILL.md",
+    "agents/openai.yaml",
+    "references/product-docs.md",
+    "references/product-docs-manifest-schema.md",
+    "references/knowledge-and-sites.md",
+    "references/governance-and-routing.md"
+  ]
+}

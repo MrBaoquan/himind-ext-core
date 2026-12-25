@@ -1,0 +1,4 @@
+interface:
+  display_name: "Docs-as-Code 规范"
+  short_description: "平台无关的产品与技术文档架构、单一真源同步、内外受众隔离与质量评审"
+  default_prompt: "使用 $docs-as-code 梳理当前仓库的产品或技术文档，按任务路径组织信息架构，核对源码与 OpenAPI 事实源，并完成断链与敏感信息审查。"

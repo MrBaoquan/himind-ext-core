@@ -94,6 +94,16 @@
     },
     {
       "type": "skill",
+      "id": "com.himind.skill.docs-as-code",
+      "path": "skills/docs-as-code"
+    },
+    {
+      "type": "skill",
+      "id": "com.himind.skill.himind-workbench",
+      "path": "skills/himind-workbench"
+    },
+    {
+      "type": "skill",
       "id": "com.himind.media-downloader-assistant",
       "path": "skills/media-downloader-assistant"
     },
