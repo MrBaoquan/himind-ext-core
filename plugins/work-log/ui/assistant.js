@@ -24,7 +24,7 @@
   async function scopedSources(invoke, data) {
     if (!Array.isArray(data?.feedback)) throw new Error('反馈来源不可用，请刷新重试。');
     const original = Object.entries(data.sources || {});
-    const result = {articles:data.articles, feedback:[], sources:{}, unavailable:''};
+    const result = {articles:{}, feedback:[], sources:{}, unavailable:''};
     if (!original.length && !data.feedback.length) return result;
     let account;
     try {
@@ -48,6 +48,7 @@
       }
     }
     result.sources = Object.fromEntries(original.filter(([,row]) => same(row)));
+    result.articles = Object.fromEntries(Object.entries(data.articles || {}).filter(([id]) => Object.hasOwn(result.sources, id)));
     result.feedback = data.feedback.filter(row => row.private_material ?
       valid(row.stream_origin?.request_id) && linked.has(row.stream_origin?.subscription_id) : same(row));
     if (result.feedback.length !== data.feedback.length || Object.keys(result.sources).length !== original.length) {
@@ -88,18 +89,32 @@
     return Array.from(new Uint8Array(key), n => n.toString(16).padStart(2,'0')).join('');
   }
 
-  async function ingest(invoke, row, fields, current) {
-    const summary = fields.summary?.trim();
-    if (!valid(fields.project_id) || !valid(summary)) throw new Error('请选择已登记的项目并填写摘要。');
-    if (row.work_item_id || row.archived) throw new Error('来源已处理，请核对历史记录。');
-    const key = await sourceIdentity(invoke, row, current);
-    const request = {source_channel:'dingtalk',source_ref:key, message_ref:'dingtalk:' + row.id,
-      project_id:fields.project_id,summary,kind:'mixed'};
-    if (fields.follow_up_at) {
-      const seconds = Math.floor(Date.parse(fields.follow_up_at)/1000);
-      if (!Number.isSafeInteger(seconds) || seconds < 1) throw new Error('请核对回访时间。');
-      request.follow_up_at = seconds;
+  function todoFields(fields) {
+    const summary = fields.summary?.trim().replace(/[\r\n\t]+/g, ' ');
+    const project_id = fields.project_id;
+    const kind = fields.kind ?? 'mixed';
+    if (!valid(project_id) || project_id.trim() !== project_id || !valid(summary) ||
+        Array.from(project_id).length > 200 || Array.from(summary).length > 1000 ||
+        /\p{Cc}/u.test(project_id + summary) || !['human','ai','mixed'].includes(kind)) {
+      throw new Error('请选择已登记的项目、办理方式并核对摘要。');
     }
+    const request = { project_id, summary, kind };
+    for (const key of ['due_at', 'follow_up_at']) {
+      if (!fields[key]) continue;
+      const seconds = Math.floor(Date.parse(fields[key])/1000);
+      if (!Number.isSafeInteger(seconds) || seconds < 1 || seconds > 253402300799) throw new Error('请核对截止和回访时间。');
+      request[key] = seconds;
+    }
+    return request;
+  }
+
+  async function ingest(invoke, row, fields, current) {
+    if (row.work_item_id || row.archived || row.disposition || row.pending === false) throw new Error('来源已处理，请核对历史记录。');
+    const key = await sourceIdentity(invoke, row, current);
+    return submitTodo(invoke, {...todoFields(fields),source_channel:'dingtalk',source_ref:key, message_ref:'dingtalk:' + row.id});
+  }
+
+  async function submitTodo(invoke, request) {
     const result = await invoke('host.todo.ingest.v1', request);
     if (!valid(result?.todo_id) || !statuses.has(result.status) || !Number.isInteger(result.revision) ||
         result.revision < 1 || typeof result.replayed !== 'boolean') {
@@ -123,8 +138,9 @@
   }
 
   async function openEvidence(invoke, ref) {
-    const [project_id,todo_id,mission_id] = JSON.parse(ref);
-    if (![project_id,todo_id,mission_id].every(valid)) throw new Error('证据引用不完整。');
+    const tuple = JSON.parse(ref);
+    if (!Array.isArray(tuple) || tuple.length !== 3 || !tuple.every(valid)) throw new Error('证据引用不完整。');
+    const [project_id,todo_id,mission_id] = tuple;
     const result = await invoke(completed, {operation:'open_mission',project_id,todo_id,mission_id});
     if (result?.opened !== true) throw new Error('未确认打开 Mission，请在助理核对。');
   }
@@ -144,7 +160,7 @@
       rows.replaceChildren();
       next.hidden = true;
       submit.disabled = false;
-      status.textContent = '读取需本次授权。使用「写入草稿」后，核对并保存才会记入本机日志。';
+      status.textContent = '按项目授权读取。使用「写入草稿」后，核对并保存才会记入本机日志。';
     }
     function error(e) { status.textContent = '无法核对来源 · ' + String(e?.message || e); }
     async function projects() {
@@ -232,5 +248,5 @@
     return {modelGrant, modelChoice, modelSummary};
   }
 
-  window.workLogHost = {scopedSources, visibleHistory, groupModel, contact, ingest, page, openEvidence, mountReview};
+  window.workLogHost = {todoFields, submitTodo, scopedSources, visibleHistory, groupModel, contact, ingest, page, openEvidence, mountReview};
 })();

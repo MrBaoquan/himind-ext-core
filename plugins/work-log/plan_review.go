@@ -74,7 +74,7 @@ func planReviewCap(in input) (any, error) {
 		projectNameByID[p.ID] = p.Name
 		projectIDByName[normalizeProjectKey(p.Name)] = p.ID
 	}
-	itemsFile, err := readWorkItems(root)
+	itemsFile, err := readSelected(root, workSelection{})
 	if err != nil {
 		return nil, err
 	}

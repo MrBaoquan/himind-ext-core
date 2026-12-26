@@ -3,7 +3,6 @@ package main
 import (
 	"encoding/json"
 	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
@@ -122,21 +121,6 @@ func readPlan(root, date string) (dailyPlan, error) {
 	return plan, nil
 }
 
-func writePlan(root string, plan dailyPlan) error {
-	if err := os.MkdirAll(filepath.Join(root, "plans"), 0o755); err != nil {
-		return fmt.Errorf("计划目录创建失败：%w", err)
-	}
-	plan.SchemaVersion = planSchemaVersion
-	payload, err := jsonMarshalIndent(plan)
-	if err != nil {
-		return errors.New("计划序列化失败")
-	}
-	if err := writeFileAtomic(planPath(root, plan.Date), append(payload, '\n')); err != nil {
-		return fmt.Errorf("计划写入失败：%w", err)
-	}
-	return nil
-}
-
 func parseClock(value string) (int, bool) {
 	value = strings.TrimSpace(value)
 	parts := strings.Split(value, ":")
@@ -196,7 +180,7 @@ func normalizePlan(root string, plan dailyPlan, incrementRevision bool) (dailyPl
 		plan.Questions = []string{}
 	}
 
-	items, _ := readWorkItems(root)
+	items, _ := readSelected(root, workSelection{})
 	itemIndex := map[string]workItem{}
 	for _, item := range items.Items {
 		itemIndex[item.ID] = item
@@ -384,53 +368,6 @@ func planGetCap(in input) (any, error) {
 	}, nil
 }
 
-func planSaveCap(in input) (any, error) {
-	root, err := logRoot(in.LogRoot)
-	if err != nil {
-		return nil, err
-	}
-	if in.Plan == nil {
-		return nil, errors.New("需要 plan")
-	}
-	plan := *in.Plan
-	if strings.TrimSpace(plan.Date) == "" {
-		plan.Date = strings.TrimSpace(in.Date)
-	}
-	unlock, err := lockRoot(root)
-	if err != nil {
-		return nil, err
-	}
-	defer unlock()
-	if existing, err := readPlan(root, normalizeDate(plan.Date)); err == nil && existing.Revision > plan.Revision {
-		plan.Revision = existing.Revision
-	}
-	normalized, validation := normalizePlan(root, plan, true)
-	normalized.SchemaVersion = planSchemaVersion
-	if len(validation.Errors) > 0 {
-		return nil, errors.New(strings.Join(validation.Errors, "；"))
-	}
-	for _, warning := range validation.Warnings {
-		found := false
-		for _, risk := range normalized.Risks {
-			if risk.Message == warning {
-				found = true
-				break
-			}
-		}
-		if !found {
-			normalized.Risks = append(normalized.Risks, planRisk{Level: "warning", Message: warning})
-		}
-	}
-	if err := writePlan(root, normalized); err != nil {
-		return nil, err
-	}
-	return map[string]any{
-		"log_root": root,
-		"plan":     normalized,
-		"warnings": validation.Warnings,
-	}, nil
-}
-
 func planValidateCap(in input) (any, error) {
 	root, err := logRoot(in.LogRoot)
 	if err != nil {
@@ -488,11 +425,6 @@ func planListCap(in input) (any, error) {
 	}, nil
 }
 
-// jsonUnmarshal / jsonMarshalIndent 集中处理计划 JSON，避免各文件重复 import encoding/json。
 func jsonUnmarshal(body []byte, value any) error {
 	return json.Unmarshal(body, value)
-}
-
-func jsonMarshalIndent(value any) ([]byte, error) {
-	return json.MarshalIndent(value, "", "  ")
 }

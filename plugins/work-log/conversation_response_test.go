@@ -12,7 +12,7 @@ import (
 var projectFormRule = responseRule{
 	Title:        "演示项目 · 设计侧交接约定",
 	Questions:    []string{"设计侧要填项目表吗", "设计要不要填项目表"},
-	Answer:       "设计侧在网页创建展项仓库，制作并提交资源，无需填写项目表。提交流程沿用原方式。",
+	Answer:       "设计侧在网页创建示例仓库，制作并提交资源，无需填写项目表。提交流程沿用原方式。",
 	ReferenceURL: "https://example.invalid/project/confirmed-handoff",
 }
 
@@ -20,7 +20,7 @@ func TestConversationResponseSmallTalkFallback(t *testing.T) {
 	root := t.TempDir()
 	scope := responseScope{Kind: "group", OrganizationID: "org-1", AccountID: "account-1", ConversationID: "conversation-1"}
 	if _, err := saveResponsePolicy(root, scope, responsePolicy{
-		Product: "HiMind SVN", ProductAnswer: true, SmallTalk: true, FallbackSmallTalk: true,
+		Product: "示例工具", ProductAnswer: true, SmallTalk: true, FallbackSmallTalk: true,
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -44,8 +44,9 @@ func TestConversationResponseSmallTalkFallback(t *testing.T) {
 }
 
 func TestConversationResponseReplay(t *testing.T) {
+	useDemoProductCatalog(t)
 	policy := responsePolicy{
-		Product: "HiMind SVN", Version: "1.2", ProductAnswer: true, Rules: []responseRule{projectFormRule},
+		Product: "示例工具", Version: "1.2", ProductAnswer: true, Rules: []responseRule{projectFormRule},
 	}
 	for _, test := range []struct {
 		question string
@@ -54,12 +55,12 @@ func TestConversationResponseReplay(t *testing.T) {
 		reason   string
 	}{
 		{"设计侧要填项目表吗？", "product_reply", "无需填写项目表", ""},
-		{"  怎么提交展项资源？ ", "product_reply", "SVN Commit", ""},
+		{"  怎么提交示例文件？ ", "product_reply", "确认提交", ""},
 		{"SVN 提交后钉钉没通知", "manual_review", "", "人工核对"},
 		{"谁应该建项目仓库？", "manual_review", "", "人工核对"},
 		{"平面选 Unity 还是 UE？", "manual_review", "", "人工核对"},
 		{"设计侧要填项目表吗？通知送达了吗？", "manual_review", "", "人工核对"},
-		{"2.0 怎么提交展项资源？", "manual_review", "", "版本"},
+		{"2.0 怎么提交示例文件？", "manual_review", "", "版本"},
 		{"你好！", "no_reply", "", "未开启闲聊"},
 	} {
 		t.Run(test.question, func(t *testing.T) {
@@ -87,11 +88,12 @@ func TestConversationResponseReplay(t *testing.T) {
 }
 
 func TestConversationResponseRuleScopeAndConflict(t *testing.T) {
+	useDemoProductCatalog(t)
 	local := projectFormRule
 	local.Version = "1.2"
-	local.Questions = []string{"怎么创建展项仓库"}
-	policy := responsePolicy{Product: "HiMind SVN", ProductAnswer: true, Rules: []responseRule{local}}
-	for version, title := range map[string]string{"1.2": local.Title, "1.3": "创建展项仓库", "": "创建展项仓库"} {
+	local.Questions = []string{"怎么创建示例仓库"}
+	policy := responsePolicy{Product: "示例工具", ProductAnswer: true, Rules: []responseRule{local}}
+	for version, title := range map[string]string{"1.2": local.Title, "1.3": "创建示例仓库", "": "创建示例仓库"} {
 		policy.Version = version
 		result, err := previewConversationResponse(policy, local.Questions[0])
 		if err != nil || result.Rule == nil || result.Rule.Title != title {
@@ -133,7 +135,7 @@ func TestConversationResponsePolicyPersistsWithoutMessages(t *testing.T) {
 		t.Fatal(err)
 	}
 	policy, err := saveResponsePolicy(root, group, responsePolicy{
-		Product: "HiMind SVN", ProductAnswer: true, SmallTalk: true, SmallTalkAutoSend: true,
+		Product: "示例工具", ProductAnswer: true, SmallTalk: true, SmallTalkAutoSend: true,
 		Rules: []responseRule{projectFormRule},
 	})
 	if err != nil || policy.Revision != 1 {
@@ -360,7 +362,7 @@ func TestLiveConversationResponseRoutesAndPrecedence(t *testing.T) {
 		{Kind: "direct", OrganizationID: "org", AccountID: "reader", ConversationID: "peer"},
 		{Kind: "group", OrganizationID: "org", AccountID: "reader", ConversationID: "room"},
 	} {
-		policy := responsePolicy{SmallTalk: true, ProductAnswer: true, Product: "HiMind SVN", Rules: []responseRule{projectFormRule}}
+		policy := responsePolicy{SmallTalk: true, ProductAnswer: true, Product: "示例工具", Rules: []responseRule{projectFormRule}}
 		if _, err := saveResponsePolicy(root, scope, policy); err != nil {
 			t.Fatal(err)
 		}

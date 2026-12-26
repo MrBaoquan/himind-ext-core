@@ -64,7 +64,7 @@ func recordResponseGap(root string, material *streamFeedbackMaterial, decision r
 		return err
 	}
 	defer unlock()
-	file, err := readWorkItems(root)
+	file, err := readSelected(root, workSelection{})
 	if err != nil {
 		return err
 	}
@@ -137,7 +137,7 @@ func listResponseGaps(root string, limit int) (any, error) {
 	if limit > 200 {
 		limit = 200
 	}
-	file, err := readWorkItems(root)
+	file, err := readSelected(root, workSelection{})
 	if err != nil {
 		return nil, err
 	}

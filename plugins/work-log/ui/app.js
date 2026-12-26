@@ -117,6 +117,7 @@
     projectsData: null,
     editingEntry: null,
     query: '',
+    queries: new Map(),
     searchResults: null,
     expanded: {},
     // 报告
@@ -850,6 +851,8 @@
           refs
             .map((ref) => {
               const value = text(ref.value);
+              if (ref.type === 'host_mission') return evidenceButton(item, ref);
+              if (ref.type === 'host_todo') return '<span class="meta">助理待办 · ' + escapeHTML(value) + '</span>';
               if (ref.type === 'work_item') {
                 return '<button type="button" class="ref" data-work-item="' + escapeHTML(value) + '">查看关联工作项</button>';
               }
@@ -1014,9 +1017,28 @@
     bindEntryCards(panel);
   }
 
+  function evidenceButton(item, ref) {
+    try {
+      const tuple = JSON.parse(ref.value);
+      if (Array.isArray(tuple) && tuple.length === 3 && tuple[0] === item.project_id &&
+          item.refs.some(t => t.type === 'host_todo' && t.value === tuple[1])) {
+        return '<button type="button" class="btn subtle ref" data-evidence="' + escapeHTML(ref.value) +
+          '">查看 Mission · ' + escapeHTML(tuple[2]) + '</button>';
+      }
+    } catch { /* A damaged local reference must never be treated as a URL. */ }
+    return '<span class="meta">交付来源不可用，请到交付复盘核对。</span>';
+  }
+
   function bindEntryRefs(container) {
     container.querySelectorAll('.ref').forEach((node) => {
       node.addEventListener('click', () => {
+        if (node.dataset.evidence) {
+          node.disabled = true;
+          void window.workLogHost.openEvidence(bridgeInvoke, node.dataset.evidence)
+            .catch(error => notify('交付来源不可用 · ' + String(error?.message || error), 'error'))
+            .finally(() => { node.disabled = false; });
+          return;
+        }
         const workItem = node.dataset.workItem;
         if (workItem) {
           switchView('plan', workItem);
@@ -1496,6 +1518,7 @@
                   escapeHTML(text(item.project, '未落项目') + (item.feature ? ' · ' + item.feature : '')) +
                   '</span><span class="dl-title">' +
                   escapeHTML(text(item.title, '(未命名)')) +
+                  (item.refs || []).filter(r => r.type === 'host_mission').map(r => evidenceButton(item, r)).join('') +
                   '</span>' +
                   (Number(item.minutes) > 0 ? '<span class="dl-hours">' + escapeHTML(hoursShort(item.minutes)) + 'h</span>' : '') +
                   '</li>',
@@ -1533,6 +1556,7 @@
       '</section>' +
       dateBlock +
       tail;
+    bindEntryRefs(body);
   }
 
   function statCard(value, label) {
@@ -2054,7 +2078,7 @@
   }
 
   function itemTime(item) {
-    const original = feedback.sourceTime(item.id);
+    const original = item.source_time || feedback.sourceTime(item.id);
     if (original) return { value: original, label: '来源' };
     return { value: item.created_at, label: '创建' };
   }
@@ -2069,7 +2093,23 @@
       escapeHTML(value) + '">' + escapeHTML(/^\d{4}-\d{2}-\d{2}$/.test(value) ? value : display) + '</time></small>';
   }
 
+  function deadlineText(item, date) {
+    if (!item.due_date) return '';
+    const label = itemStatusFilter(item) === 'closed' ? '截止 ' :
+      item.due_date < date ? '已逾期 · ' : item.due_date === date ? '今天截止 · ' : '截止 ';
+    return label + item.due_date + (item.scheduled_for > item.due_date ? ' · 计划晚于截止' : '');
+  }
+
+  const dateOrder = (left, right) => (left || '9999-12-31').localeCompare(right || '9999-12-31');
+  function priorityOrder(left, right) {
+    return (left.priority || 'P2').localeCompare(right.priority || 'P2') ||
+      dateOrder(left.due_date, right.due_date) || dateOrder(left.scheduled_for, right.scheduled_for) ||
+      Number(right.status === 'in_progress') - Number(left.status === 'in_progress') ||
+      left.id.localeCompare(right.id);
+  }
+
   function sortWorkItems(items, order) {
+    if (order === 'priority') return items.slice().sort(priorityOrder);
     const ranked = items.map(item => {
       const value = order === 'updated' ? item.updated_at : order === 'due'
         ? item.due_date : itemTime(item).value;
@@ -2096,25 +2136,31 @@
     row?.scrollIntoView({ block: 'nearest' });
   }
 
-  function renderPlanItems() {
+  function visibleWorkItems() {
     const query = text(state.itemQuery).toLowerCase();
     const filter = el('plan-item-filter').value;
     const order = el('plan-item-sort').value;
-    const items = sortWorkItems((state.workItemCache || []).filter(item =>
+    return sortWorkItems((state.workItemCache || []).filter(item =>
       feedback.visible(item) && (filter === 'all' || filter === itemStatusFilter(item)) && itemMatchesSearch(item, query)), order);
+  }
+
+  function renderPlanItems(items = visibleWorkItems()) {
+    const query = text(state.itemQuery);
+    const filter = el('plan-item-filter').value;
+    const order = el('plan-item-sort').value;
     const list = el('plan-backlog-list');
     const previousScroll = list.scrollTop;
     list.innerHTML = items.length
       ? items.map(item => {
           const priority = item.priority || 'P2';
           const waiting = itemStatusFilter(item) === 'waiting';
-          const date = waiting ? item.follow_up_date && '跟进 ' + item.follow_up_date : item.due_date && '截止 ' + item.due_date;
+          const date = waiting ? item.follow_up_date && '跟进 ' + item.follow_up_date : deadlineText(item, today());
           const meta = [item.project, waiting && item.waiting_for,
             item.scheduled_for && '计划处理 ' + item.scheduled_for, order !== 'due' && date].filter(Boolean).join(' · ');
           return '<button class="todo-row work-item-row" type="button" data-plan-item-details="' + escapeHTML(item.id) +
             '" aria-controls="feedback-panel" aria-current="' + String(feedback.selectedItem() === item.id) + '">' +
             '<span class="todo-row-text"><strong>' + escapeHTML(item.title) + '</strong>' +
-            (meta ? '<small class="item-row-context">' + escapeHTML(meta) + '</small>' : '') +
+            (meta ? '<small class="item-row-context' + (item.due_date && item.due_date < today() && itemStatusFilter(item) !== 'closed' ? ' deadline' : '') + '">' + escapeHTML(meta) + '</small>' : '') +
             itemTimeMarkup(item) + (order === 'updated' ? itemTimeMarkup(item, '更新', item.updated_at) :
               order === 'due' ? (itemTimeMarkup(item, '截止', item.due_date) || '<small class="item-row-time">未设置截止日期</small>') : '') +
             '</span><span class="work-item-row-status"><span class="priority-pill p-' + escapeHTML(priority) + '">' +
@@ -2986,7 +3032,13 @@
     const closingSettings = state.view === 'settings' && view !== 'settings';
     if (openingSettings) viewBeforeSettings = state.view;
     if (closingSettings && !feedback.leaveSettings()) return;
+    const previous = state.view;
     state.view = VIEWS.indexOf(view) >= 0 ? view : 'workbench';
+    if (previous !== state.view) {
+      state.queries.set(previous, state.query);
+      state.query = state.queries.get(state.view) || '';
+      state.searchResults = null;
+    }
     const settingsActive = state.view === 'settings';
     if (openingSettings) el('settings-workspace').append(el('feedback-panel'));
     if (closingSettings) el('todo-plan').append(el('feedback-panel'));
@@ -2995,7 +3047,7 @@
     document.body.classList.toggle('settings-active', settingsActive);
     el('settings-view').hidden = !settingsActive;
     el('workbench-topbar').hidden = settingsActive;
-    el('record').classList.toggle('primary', state.view !== 'plan');
+    el('record').classList.toggle('primary', ['calendar', 'report', 'projects', 'matrix'].includes(state.view));
     document.body.classList.toggle('today-active', state.view === 'workbench');
     el('workbench-view').hidden = state.view !== 'workbench';
     el('plan-view').hidden = state.view !== 'plan';
@@ -3071,7 +3123,7 @@
     const changedForms = new Set();
     reportFormDirty = () => {
       for (const form of changedForms) if (!form.isConnected || form.closest('[hidden]')) changedForms.delete(form);
-      void window.HiMindView?.setDirty?.(changedForms.size > 0 || feedback.hasSettingsDraft(), 'work-log.forms').catch(() => {});
+      void window.HiMindView?.setDirty?.(changedForms.size > 0 || feedback.hasSettingsDraft() || hasManualFeedback(), 'work-log.forms').catch(() => {});
     };
     const edit = event => {
       const form = event.target.closest?.('#manual-fields');
@@ -3080,6 +3132,10 @@
     document.addEventListener('input', edit);
     document.addEventListener('change', edit);
     new MutationObserver(reportFormDirty).observe(document.body, {subtree:true,attributes:true,attributeFilter:['hidden']});
+    el('report-review').addEventListener('click', async () => {
+      await switchView('workbench');
+      el('review-project').elements.project_id.focus();
+    });
     el('record').addEventListener('click', () => openManualForm(null));
     el('refresh').addEventListener('click', () => refresh());
     el('settings-refresh').addEventListener('click', () => refresh());
@@ -3111,10 +3167,19 @@
       switchView(viewBeforeSettings);
       if (state.view !== 'settings') el('workbench-settings').focus();
     });
-    el('plan-item-filter').addEventListener('change', renderPlanItems);
-    el('plan-item-sort').addEventListener('change', () => {
+    function filterWorkItems() {
       el('plan-backlog-list').scrollTop = 0;
-      renderPlanItems();
+      feedback.syncItems();
+    }
+    const order = el('plan-item-sort');
+    try {
+      const saved = localStorage.getItem(PLUGIN_ID + '.order');
+      if ([...order.options].some(option => option.value === saved)) order.value = saved;
+    } catch { /* Some embedded views disable local storage. */ }
+    el('plan-item-filter').addEventListener('change', filterWorkItems);
+    order.addEventListener('change', () => {
+      try { localStorage.setItem(PLUGIN_ID + '.order', order.value); } catch { /* session only */ }
+      filterWorkItems();
     });
     el('plan-backlog-list').addEventListener('click', event => {
       const row = event.target.closest('[data-plan-item-details]');
@@ -3126,7 +3191,7 @@
       if (state.view === 'plan') {
         if (el('todo-plan').dataset.section === 'items') {
           state.itemQuery = search.value || '';
-          renderPlanItems();
+          filterWorkItems();
         } else feedback.filterInbox(search.value || '');
         return;
       }
@@ -3318,6 +3383,7 @@
     }
   }
 
+  const hasManualFeedback = window.workLogManual.mount(bridgeInvoke, loadProjects, () => reportFormDirty?.());
   const review = window.workLogHost.mountReview(bridgeInvoke, (row, project) => {
     openManualForm(null);
     el('m-project').value = project;
@@ -3334,13 +3400,14 @@
     openSettings: tab => switchView('settings', undefined, tab),
     openMaintenance,
     onDraftChanged: () => reportFormDirty?.(),
-    itemSearch: () => state.itemQuery, revealWorkItem, readItems,
+    itemSearch: () => state.itemQuery, revealWorkItem, readItems, visibleWorkItems, renderPlanItems,
     cachedItems: () => state.workItemCache,
     onFeedbackRead: () => {
       if (state.view === 'plan') renderPlanItems();
     },
     openLog: async (date, entryId) => {
       state.projectFilter = '';
+      state.queries.delete('calendar');
       state.query = '';
       el('search').value = '';
       if (entryId) state.expanded[entryId] = true;

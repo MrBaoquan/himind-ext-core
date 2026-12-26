@@ -7,24 +7,50 @@ import (
 	"testing"
 )
 
-// TestProductHelpBaselineSnapshot 记录主题包接入前的真实覆盖率。
-// 这是一份“当前行为快照”：接入主题召回后，期望状态会变化，需要同步更新本用例。
+// Keep exact-match and rule precedence tests independent of deployed catalogs.
+func useDemoProductCatalog(t *testing.T) {
+	t.Helper()
+	original := productResponseRulesJSON
+	t.Cleanup(func() { productResponseRulesJSON = original })
+	productResponseRulesJSON = []byte(`[{"products":["示例工具"],"rules":[
+		{"title":"创建示例仓库","questions":["怎么创建示例仓库","示例仓库怎么建"],"answer":"选择新建仓库。","reference_url":"https://example.invalid/create"},
+		{"title":"提交示例文件","questions":["怎么提交示例文件","示例工具怎么提交文件"],"answer":"选择文件并确认提交。","reference_url":"https://example.invalid/submit"}
+	]}]`)
+}
+
+func TestInternalProductRulesAbsent(t *testing.T) {
+	for _, product := range []string{"HiMind SVN", "HiMindSVN", "展项 SVN", "展项SVN"} {
+		rules, err := builtinResponseRules(product)
+		if err != nil || len(rules) != 0 || len(approvedTopicRules(product)) != 0 {
+			t.Fatalf("unexpected product rules for %q: %v %v", product, rules, err)
+		}
+	}
+	for _, question := range []string{"怎么创建展项仓库", "展项仓库怎么建", "怎么提交展项资源", "SVN 怎么提交资源"} {
+		d, err := previewConversationResponse(responsePolicy{Product: "HiMind SVN", ProductAnswer: true}, question)
+		if err != nil || d.State != "manual_review" || d.Rule != nil || d.Answer != "" {
+			t.Fatalf("retired rule still answered %q: %+v, %v", question, d, err)
+		}
+	}
+}
+
+// Replay the exact-match and manual-review matrix against test-only rules.
 func TestProductHelpBaselineSnapshot(t *testing.T) {
+	useDemoProductCatalog(t)
 	cases := []struct {
 		question   string
 		wantState  string
 		topicID    string
 		topicTitle string
 	}{
-		{"怎么创建展项仓库", "product_reply", "svn.exhibit.create", "创建展项仓库"},
-		{"展项仓库怎么建", "product_reply", "svn.exhibit.create", "创建展项仓库"},
-		{"怎么提交展项资源", "product_reply", "svn.daily.commit", "更新和提交展项资源"},
-		{"SVN 怎么提交资源", "product_reply", "svn.daily.commit", "更新和提交展项资源"},
-		{"项目仓库还没就绪能建展项仓库吗", "manual_review", "svn.exhibit.create", "创建展项仓库"},
+		{"怎么创建示例仓库", "product_reply", "demo.create", "创建示例仓库"},
+		{"示例仓库怎么建", "product_reply", "demo.create", "创建示例仓库"},
+		{"怎么提交示例文件", "product_reply", "demo.commit", "提交示例文件"},
+		{"示例工具怎么提交文件", "product_reply", "demo.commit", "提交示例文件"},
+		{"项目仓库还没就绪能建展项仓库吗", "manual_review", "demo.create", "创建示例仓库"},
 		{"检出展项工程时选哪个目录", "manual_review", "svn.exhibit.checkout", "检出展项工程到本机"},
 		{"本机已有工程怎么关联到展项", "manual_review", "svn.exhibit.associate", "关联已有工程目录"},
 		{"关联时提示仓库已有内容怎么办", "manual_review", "svn.exhibit.associate", "关联已有工程目录"},
-		{"提交前要先更新吗", "manual_review", "svn.daily.commit", "更新和提交展项资源"},
+		{"提交前要先更新吗", "manual_review", "demo.commit", "提交示例文件"},
 		{"SVN 冲突怎么处理", "manual_review", "svn.conflict", "看不到同事提交或发生冲突"},
 		{"SVN 提示登录失败", "manual_review", "svn.credentials", "SVN 提示凭据或服务错误"},
 		{"SVN 账号状态不可用", "manual_review", "svn.credentials", "SVN 提示凭据或服务错误"},
@@ -38,7 +64,7 @@ func TestProductHelpBaselineSnapshot(t *testing.T) {
 		{"备份失败怎么重试", "manual_review", "backup.failure", "代码备份失败或很慢"},
 	}
 
-	policy := responsePolicy{Product: "HiMind SVN", ProductAnswer: true}
+	policy := responsePolicy{Product: "示例工具", ProductAnswer: true}
 	rows := []string{"index\tquestion\twant_state\tactual_state\ttopic_id\twant_topic\tactual_topic\toutcome"}
 	hits, manual, noReply, wrong, unexpected := 0, 0, 0, 0, 0
 	for index, item := range cases {

@@ -45,12 +45,12 @@ type streamFeedbackMaterial struct {
 }
 
 type streamFeedbackOrigin struct {
-	SubscriptionID string `json:"subscription_id"`
-	RequestID      string `json:"request_id"`
-	Private        bool   `json:"private,omitempty"`
-	Organized      bool   `json:"organized,omitempty"`
-	SuggestedDate  string `json:"suggested_date,omitempty"`
-	ModelSuggestion bool `json:"model_suggestion,omitempty"`
+	SubscriptionID  string `json:"subscription_id"`
+	RequestID       string `json:"request_id"`
+	Private         bool   `json:"private,omitempty"`
+	Organized       bool   `json:"organized,omitempty"`
+	SuggestedDate   string `json:"suggested_date,omitempty"`
+	ModelSuggestion bool   `json:"model_suggestion,omitempty"`
 }
 
 const desktopStreamStatusCapability = backgroundOrganizeCapability + ".status"
@@ -75,34 +75,63 @@ func desktopStreamStatuses(root string, subscriptions []string) ([]desktopStream
 	if err != nil {
 		return nil, err
 	}
-	linked := make(map[string]string)
-	for _, item := range file.Items {
-		for _, id := range item.FeedbackIDs {
-			linked[id] = item.ID
-		}
-	}
+	linked := feedbackLinks(file.Items)
+	day := time.Now().Format(time.DateOnly)
 	rows := make([]desktopStreamStatus, 0)
 	for id, origin := range file.Feedback.Origins {
 		if !allowed[origin.SubscriptionID] || origin.RequestID == "" {
 			continue
 		}
-		message, exists := file.Feedback.Messages[id]
+		_, exists := file.Feedback.Messages[id]
 		if !exists {
 			continue
 		}
-		reply := file.Feedback.Replies[id]
-		support := !origin.Organized && !origin.Private
-		workItemID := linked[id]
+		row := projectFeedback(file.Feedback, id, linked[id], day)
 		rows = append(rows, desktopStreamStatus{
 			SubscriptionID: origin.SubscriptionID, RequestID: origin.RequestID,
-			FeedbackID: id, WorkItemID: workItemID,
-			Pending: !file.Feedback.Archived[id] && workItemID == "" && (!support || message.Kind == "bug" || reply.Promoted),
-			Reply: support && message.ReplyState != "quoted_reply" &&
-				reply.State != "sent" && reply.State != "no_reply" &&
-				(reply.State != "" || reply.ChatDraft != ""),
+			FeedbackID: id, WorkItemID: row.WorkItemID, Pending: row.Pending,
+			Reply: row.NeedsReply && (row.Reply.State != "" || row.Reply.ChatDraft != ""),
 		})
 	}
 	return rows, nil
+}
+
+// Preserve existing reference IDs. Shared groups may be read through
+// several accounts, but their links and processing decisions must never mix.
+func messageKeys(msg productfeedback.Message) []string {
+	key := msg.Key()
+	return []string{key, key + "-" + shortHash(msg.AccountID), privateFeedbackID(msg.AccountID, key)}
+}
+
+func batchMessageKeys(messages []productfeedback.Message) []string {
+	var keys []string
+	for _, msg := range messages {
+		keys = append(keys, messageKeys(msg)...)
+	}
+	return keys
+}
+
+func groupFeedbackID(inbox feedbackInbox, msg productfeedback.Message) string {
+	key := msg.Key()
+	if old, ok := inbox.Messages[key]; ok && old.AccountID != msg.AccountID {
+		return key + "-" + shortHash(msg.AccountID)
+	}
+	return key
+}
+
+func privateFeedbackID(account, key string) string {
+	return shortHash("private-organized|" + account + "|" + key)
+}
+
+// Older manually selected excerpts used the unscoped key. Match the
+// subscription and request before reusing a redacted legacy record.
+func existingPrivateID(inbox feedbackInbox, id string, material *streamFeedbackMaterial) string {
+	raw := productfeedback.Message{Platform: "dingtalk", OrganizationID: material.OrganizationID, ConversationID: material.Message.ConversationID, MessageID: material.Message.MessageID}
+	key := raw.Key()
+	if old := inbox.Origins[key]; old.Private && old.SubscriptionID == material.SubscriptionID && old.RequestID == material.Message.RequestID {
+		return key
+	}
+	return id
 }
 
 func stageStreamFeedback(root string, material *streamFeedbackMaterial) (any, error) {
@@ -135,9 +164,14 @@ func stageStreamFeedback(root string, material *streamFeedbackMaterial) (any, er
 		return nil, err
 	}
 	defer unlock()
-	file, err := readWorkItems(root)
+	file, err := readSelected(root, workSelection{ids: messageKeys(message)})
 	if err != nil {
 		return nil, err
+	}
+	if private {
+		id = existingPrivateID(file.Feedback, privateFeedbackID(material.AccountID, id), material)
+	} else {
+		id = groupFeedbackID(file.Feedback, message)
 	}
 	source, configured := file.Feedback.Sources[msg.ConversationID]
 	if !private {
@@ -150,6 +184,18 @@ func stageStreamFeedback(root string, material *streamFeedbackMaterial) (any, er
 		}
 	}
 	if previous, ok := file.Feedback.Origins[id]; ok {
+		if private && previous.Private && previous.Organized && previous.SubscriptionID == origin.SubscriptionID && previous.RequestID == origin.RequestID {
+			prior := file.Feedback.Messages[id]
+			if prior.Text == "" && feedbackLinks(file.Items)[id] == "" {
+				prior.Text, prior.Title = text, "私聊摘录"
+				file.Feedback.Messages[id] = prior
+				file.Feedback.setDisposition(id, feedbackDisposition{})
+				return map[string]any{"feedback_id": id, "can_analyze": false}, writeWorkItems(root, file)
+			}
+			if prior.Text == text {
+				return map[string]any{"feedback_id": id, "can_analyze": false}, nil
+			}
+		}
 		if !private && previous.Organized && file.Feedback.Messages[id].AccountID == material.AccountID {
 			return map[string]any{"feedback_id": id, "can_analyze": false}, nil
 		}

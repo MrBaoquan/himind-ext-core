@@ -130,48 +130,48 @@ func TestDecisionModelsReadsAgentServices(t *testing.T) {
 }
 
 func TestDecisionCandidatesIncludeApprovedTopics(t *testing.T) {
-	candidates := decisionCandidates(responsePolicy{})
-	if len(candidates) < 10 {
-		t.Fatalf("candidates = %d, want at least 10", len(candidates))
+	want := map[string]string{
+		"agent.install-connect": "安装并连接 HiMind Agent",
+		"ai.vscode.connect":     "在 VS Code 中使用组织 AI 服务",
+		"ai.no-entitlement":     "没有可用接入或提示额度不足",
+		"backup.start":          "开始代码备份前的准备",
 	}
-	found := false
-	for _, candidate := range candidates {
-		if candidate.rule.TopicID == "svn.exhibit.checkout" {
-			found = true
-			if candidate.Title != "检出展项工程到本机" {
-				t.Fatalf("checkout title = %q", candidate.Title)
-			}
+	for _, candidate := range decisionCandidates(responsePolicy{}) {
+		id := candidate.rule.TopicID
+		if title, found := want[id]; !found || candidate.Title != title {
+			t.Fatalf("unexpected, duplicate or draft candidate %q = %q", id, candidate.Title)
 		}
+		delete(want, id)
 	}
-	if !found {
-		t.Fatal("approved topic svn.exhibit.checkout not loaded")
+	if len(want) != 0 {
+		t.Fatalf("approved topics not loaded: %v", want)
 	}
 }
 
 func TestDecisionModelSelectsApprovedTopic(t *testing.T) {
 	root := t.TempDir()
 	scope := responseScope{Kind: "group", OrganizationID: "org-1", AccountID: "account-1", ConversationID: "conversation-1"}
-	if _, err := saveResponsePolicy(root, scope, responsePolicy{Product: "HiMind SVN", ProductAnswer: true}); err != nil {
+	if _, err := saveResponsePolicy(root, scope, responsePolicy{Product: "HiMind Agent", ProductAnswer: true}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := saveDecisionSettings(root, decisionSettings{Enabled: true, Service: "opencode-go", Model: "jev"}); err != nil {
 		t.Fatal(err)
 	}
 	candidateID := ""
-	for _, candidate := range decisionCandidates(responsePolicy{Product: "HiMind SVN"}) {
-		if candidate.rule.TopicID == "svn.exhibit.checkout" {
+	for _, candidate := range decisionCandidates(responsePolicy{Product: "HiMind Agent"}) {
+		if candidate.rule.TopicID == "agent.install-connect" {
 			candidateID = candidate.ID
 			break
 		}
 	}
 	if candidateID == "" {
-		t.Fatal("checkout candidate missing")
+		t.Fatal("install candidate missing")
 	}
 	calls := 0
 	stubDecisionText(t, `{"decision":"match","candidate_id":"`+candidateID+`","confidence":0.88}`, nil, &calls)
-	decision, err := planStreamResponse(root, gapMaterial("message-1", "工程怎么下载到电脑上"))
+	decision, err := planStreamResponse(root, gapMaterial("message-1", "桌面助手怎么连上"))
 	if err != nil || decision.State != "product_reply" || decision.Rule == nil ||
-		decision.Rule.TopicID != "svn.exhibit.checkout" {
+		decision.Rule.TopicID != "agent.install-connect" {
 		t.Fatalf("decision = %+v, err = %v", decision, err)
 	}
 }

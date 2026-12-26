@@ -1,14 +1,14 @@
 (function () {
   'use strict';
-  const needsReview = row => !row.archived && !row.work_item_id && (row.mode !== 'support' || row.kind === 'bug' || row.reply?.promoted);
-  const needsReply = row => row.mode === 'support' && row.reply_state !== 'quoted_reply' &&
-    !['sent', 'no_reply'].includes(row.reply?.state);
+  const needsReview = row => !row.archived && (row.pending ?? (!row.work_item_id && !row.disposition && (row.mode !== 'support' || row.kind === 'bug' || row.reply?.promoted)));
+  const needsReply = row => row.needs_reply ?? (row.mode === 'support' && row.reply_state !== 'quoted_reply' &&
+    !['sent', 'no_reply'].includes(row.reply?.state));
   window.workLogInboxNeedsReview = needsReview;
   window.workLogInboxNeedsReply = needsReply;
 
   window.mountWorkLogFeedback = ({
     invoke, escapeHTML: esc, openLog,
-    itemSearch, revealWorkItem, readItems, cachedItems, onFeedbackRead, projectPicker,
+    itemSearch, revealWorkItem, visibleWorkItems, renderPlanItems, readItems, cachedItems, onFeedbackRead, projectPicker,
     openSettings, openMaintenance, onDraftChanged,
   }) => {
     const panel = document.getElementById('feedback-panel');
@@ -21,10 +21,18 @@
     let detailTimer;
     let draftForm;
     let feedbackRead;
+    const queue = window.workLogQueue;
+    let searchTimer;
+    let pageKey = '';
+    let cursors = [''];
+    let undo = null;
+    let storeInfo;
+    let storageArmed = false;
+    const drafts = new Map();
     const visible = item => window.workLogHost.visibleHistory(item, state.data);
     const items = () => (cachedItems() || []).filter(visible);
     const editing = () => draftForm?.isConnected && !draftForm.closest('[hidden]');
-    const inboxTabs = ['queue', 'pending', 'replies', 'live'];
+    const inboxTabs = ['queue', 'pending', 'replies', 'later', 'history', 'live'];
     const settingsTabs = [['sources', '反馈群与项目'], ['settings-live', '接收与规则'], ['settings-ai', 'AI 设置'], ['maintenance', '数据与维护']];
     const isSettings = tab => settingsTabs.some(([key]) => key === tab);
     let previousWorkTab = 'queue';
@@ -55,7 +63,9 @@
         state.data.sources ||= {};
         state.data.sources[source.conversation_id] = source;
       },
-      feedbackFor: requestId => state.data?.feedback?.find(row => row.stream_origin?.request_id === requestId),
+      feedbackFor: (requestId, subscription) => state.data?.feedback?.find(row =>
+        row.stream_origin?.request_id === requestId && row.stream_origin.subscription_id === subscription),
+      visibleMessages: () => state.data?.liveMessages || [],
       storedMessages: () => state.data?.feedback || [], renderComposer,
       messageTime: value => messageTime(value) });
     const kinds = { follow_up: '项目跟进', bug: 'Bug', requirement: '需求' };
@@ -127,24 +137,49 @@
           '</dl></details>' : '') + '</div></details>';
     }
 
+    const pageInput = () => inboxTabs.includes(state.tab)
+      ? { view: state.tab === 'live' ? 'records' : state.tab, query: state.inboxQuery.trim(), cursor: cursors.at(-1), limit: 50 }
+      : { view: 'sources' };
+
+    async function ensureRow(id) {
+      const present = state.data?.feedback?.find(row => row.id === id);
+      if (present) return present;
+      const request = navigation;
+      const scoped = await queue.references(invoke, [id]);
+      const [row] = scoped.feedback;
+      if (!row || request !== navigation || !state.data) throw new Error('消息已不存在或无法核对账号。');
+      state.data.feedback.unshift(row);
+      pageKey = '';
+      return row;
+    }
+
     function readFeedback(refresh = false, afterWrite = false) {
-      if (afterWrite) feedbackRead = null;
-      if (feedbackRead) return feedbackRead;
-      if (!refresh && state.data) return Promise.resolve(state.data);
-      const request = call('list').then(raw => window.workLogHost.scopedSources(invoke, raw)).then(data => {
-        if (feedbackRead !== request) return feedbackRead || state.data;
+      const input = pageInput();
+      const key = JSON.stringify(input);
+      if (!afterWrite && feedbackRead?.key === key) return feedbackRead;
+      if (!refresh && state.data && pageKey === key) return Promise.resolve(state.data);
+      const snapshot = inboxTabs.includes(state.tab) ? live.snapshot(matchesInbox) : null;
+      const request = queue.page(invoke,input,snapshot).then(data => {
+        if (feedbackRead !== request || key !== JSON.stringify(pageInput())) return;
+        pageKey = key;
         state.data = data;
         onFeedbackRead?.();
+        if (afterWrite && cursors.length > 1 && !data.feedback?.length && !data.liveMessages?.length) {
+          cursors.pop();
+          return readFeedback(true, true);
+        }
         return data;
       }).catch(error => {
         if (feedbackRead === request) {
           state.data = null;
+          pageKey = '';
           onFeedbackRead?.();
         }
         throw error;
       }).finally(() => {
         if (feedbackRead === request) feedbackRead = null;
       });
+      request.key = key;
       feedbackRead = request;
       return request;
     }
@@ -252,6 +287,10 @@
         '<form id="feedback-confirm-form" data-feedback-form="confirm" class="feedback-form">' +
         '<input type="hidden" name="feedback_id" value="' + esc(row.id) + '">' +
         projectPicker.markup(project || '', '请选择所属项目') +
+        '<label class="field"><span>办理方式</span><select name="kind">' +
+        '<option value="human">本人办理</option><option value="ai">AI 办理</option>' +
+        '<option value="mixed" selected>混合办理</option></select></label>' +
+        '<label class="field"><span>截止时间（选填）</span><input type="datetime-local" name="due_at"></label>' +
         '<label class="field"><span>回访时间（选填）</span><input type="datetime-local" name="follow_up_at"></label>' +
         '<label class="field feedback-wide"><span>摘要</span><input name="summary" maxlength="1000" required value="' +
         esc(row.reply?.follow_up || row.title || '') + '"></label>' +
@@ -387,7 +426,6 @@
         '><h3>验收结果</h3><ul>' + deliveries.map(delivery =>
           '<li><span>' + esc(delivery.title) + '</span><span class="meta">' + esc(delivery.evidence_count) +
           ' 条证据</span></li>').join('') + '</ul></section>' +
-        (item.svn_diagnosis ? '<section><h3>诊断记录</h3><p class="feedback-text">' + esc(item.svn_diagnosis) + '</p></section>' : '') +
         (item.feedback_priority_reason ? '<section><h3>优先级依据</h3><p class="feedback-text">' + esc(item.feedback_priority_reason) + '</p></section>' : '') +
         '<section class="feedback-originals" data-item-background="sources"' + (refs.length ? '' : ' hidden') +
         '><h3>消息来源</h3>' + refs.map(row => message(row)).join('') + '</section>' +
@@ -441,9 +479,10 @@
           settingsTabs.map(([key, label]) => option(key, label, state.tab)).join('') + '</select></label>' : '';
         const body = state.tab === 'settings-live' ? live.render({ settings: true, matches: matchesInbox }) :
           state.tab === 'settings-ai' ? live.response.renderDecision() :
+          state.tab === 'history' ? renderHistory() :
           inInbox ? live.render({ matches: matchesInbox, queue: state.tab !== 'live', filter: state.tab }) :
           state.tab === 'maintenance' ? '<section class="settings-section"><h2>数据与维护</h2><p>工作台备份包含本机日志、报表、配置、计划、工作项和项目登记。Agent 账号、接收授权与发送回执由 Agent 管理，不包含在工作台备份中。</p>' +
-            action('maintenance', '打开备份与维护') + '</section>' :
+            action('maintenance', '打开备份与维护') + renderStorage() + '</section>' :
           !state.data ? '<p class="todo-empty">正在读取…</p>' :
           state.tab === 'sources' ? renderSources() : '';
         const draftNotice = isSettings(state.tab) ? '<div class="settings-draft-notice" hidden><span role="status">当前设置有未保存的更改。保存后可继续切换。</span>' +
@@ -462,21 +501,94 @@
           } else if (timeline && scroll !== undefined) timeline.scrollTop = scroll;
         }
       }
+      restoreDrafts();
       syncBusy();
     }
 
+    function renderStorage() {
+      if (!storeInfo) return '<p class="meta">正在核对工作项与反馈…</p>';
+      const { format, items, messages, linked, decisions, replies, bytes, backup } = storeInfo;
+      const sql = format === 'sqlite';
+      if ((!sql && format !== 'json') || ![items, messages, linked, decisions, replies, bytes].every(Number.isSafeInteger)) return '<p class="feedback-error">存储信息不可用。</p>';
+      const heading = sql ? '退回 JSON' : '迁移到 SQLite';
+      const size = bytes && bytes < 104858 ? '不足 0.1' : (bytes / 1048576).toFixed(1);
+      return '<section class="storage-status"><h3>工作项与消息存储</h3><p><strong>' +
+        (sql ? 'SQLite' : 'JSON') + '</strong> · ' + size + ' MiB · ' + items + ' 项任务 · ' + messages + ' 条消息</p>' +
+        '<p class="meta">' + linked + ' 条已关联 · ' + decisions + ' 条处置记录 · ' + replies + ' 条回复记录</p>' +
+        '<p>' + (sql ? '退回时保留迁移后新增的任务、消息和处置。' :
+          '消息较多时，使用 SQLite 可以按页读取，单条更新也无需重写全部历史。') + '转换前自动备份整库，完成后核对数据。不会删除消息。</p>' +
+        '<p class="meta">如需使用旧版插件，请先退回 JSON。备份包可跨格式恢复。</p>' +
+        (backup ? '<p class="meta">本次安全备份保存在 ' + esc(backup) + '</p>' : '') +
+        (bytes ? '<div class="storage-actions">' + (storageArmed
+          ? action('storage-apply', '确认' + heading, '', 'primary') + action('storage-cancel', '取消')
+          : action('storage-preview', heading)) + '</div>' : '<p>保存第一项工作后可转换。</p>') +
+        '</section>';
+    }
+
+    async function loadStorage() {
+      const request = navigation;
+      storageArmed = false;
+      storeInfo = null;
+      render();
+      try {
+        const data = await call('list', { view: 'storage' });
+        if (request !== navigation || state.tab !== 'maintenance') return;
+        storeInfo = data;
+        render();
+      } catch (error) {
+        if (request === navigation) {
+          panel.querySelector('.settings-section .meta')?.remove();
+          status(String(error?.message || error), true);
+        }
+      }
+    }
+
+    function renderHistory() {
+      if (!state.data) return '<p class="todo-empty">正在查找历史候选…</p>';
+      const rows = state.data.feedback || [];
+      const options = rows.map(row => {
+        const editing = drafts.has('confirm:' + queue.identity(row));
+        return '<li>' + (editing ? '<span class="meta">有草稿</span>' :
+          '<input type="checkbox" id="history-' + esc(row.id) + '" data-history-id="' + esc(row.id) + '">') +
+          '<label for="history-' + esc(row.id) + '"><strong>' +
+          esc(row.private_material ? '私聊待确认 · 未保存摘录' : row.text) + '</strong><small>' +
+          esc([workTime(row.occurred_at), row.private_material ? '' : conversation(row)].filter(Boolean).join(' · ')) +
+          '</small></label>' +
+          (row.stream_origin ? action('stream-source', '查看原文', row.id, 'subtle') : '') + '</li>';
+      }).join('');
+      return '<section class="history-review"><header><h2>历史候选</h2>' +
+        '<p>仅显示未关联任务的空白私聊占位和明确回执。勾选后可移出待整理，原记录仍保留。</p>' +
+        (rows.length ? '<div class="storage-actions"><label><input type="checkbox" data-history-all> 全选本页可整理项</label>' +
+          action('dismiss-history', '标为无需行动（0）', '', 'primary') + '</div>' : '') +
+        '</header><div class="todo-scroll"><ul>' + options + '</ul>' +
+        (rows.length ? '' : '<p class="todo-empty">当前范围没有需要整理的历史候选。</p>') + '</div></section>';
+    }
+
     function renderInboxNavigation() {
-      const queue = state.tab !== 'live';
+      const counts = state.data?.counts;
+      const filtered = state.tab !== 'live';
       const tab = (value, label, active) => '<button class="btn subtle" type="button" data-feedback-action="subview" data-value="' +
         value + '" aria-pressed="' + String(active) + '">' + label + '</button>';
+      const count = key => Number.isInteger(counts?.[key]) ? ' ' + counts[key] + (counts.partial && ['queue','replies'].includes(key) ? '+' : '') : '';
+      const mib = (state.data?.storage_bytes || 0) / 1048576;
+      const storage = state.data && (!filtered || mib >= 50)
+        ? '<span class="meta" title="本地工作项与消息文件大小，包含已处理记录">本地数据 ' +
+          (mib > 0 && mib < 0.1 ? '不足 0.1' : mib.toFixed(1)) + ' MiB' +
+          (mib >= 50 ? ' · 已达到 50 MiB，建议备份后检查接收范围' : '') + '</span>' : '';
+      const paging = cursors.length > 1 || state.data?.next_cursor || storage ? '<div class="inbox-paging">' +
+        (cursors.length > 1 ? action('inbox-prev', '上一页') : '') + '<span>第 ' + cursors.length + ' 页</span>' + storage +
+        (state.data?.next_cursor ? action('inbox-next', '下一页') : '') + '</div>' : '';
+      const notice = undo ? '<div class="inbox-undo" role="status">' + undo.text + action('undo-triage', '撤销') + '</div>' : '';
       const collect = state.tab === 'live' && state.data ? '<details class="history-collect"><summary class="btn subtle">补采历史</summary>' +
         '<div>' + renderCollect(Object.values(state.data.sources || {})) + '</div></details>' : '';
       return '<div class="inbox-toolbar"><nav class="inbox-filters" aria-label="钉钉反馈视图">' +
-        tab('queue', '反馈消息', queue) +
-        tab('live', '消息记录', !queue) + '</nav>' +
-        (queue ? '<nav class="inbox-filters queue-filters" aria-label="处理方式">' +
-          tab('pending', '待整理', state.tab === 'pending') +
-          tab('replies', '审阅回复', state.tab === 'replies') + '</nav>' : collect) + '</div>';
+        tab('queue', '待处理' + count('queue'), state.tab === 'queue') +
+        tab('live', '消息记录', !filtered) + '</nav>' +
+        (filtered ? '<nav class="inbox-filters queue-filters" aria-label="处理方式">' +
+          tab('pending', '待整理' + count('pending'), state.tab === 'pending') +
+          tab('replies', '审阅回复' + count('replies'), state.tab === 'replies') +
+          tab('later', '稍后' + count('later'), state.tab === 'later') +
+          tab('history', '历史整理' + count('history'), state.tab === 'history') + '</nav>' : collect) + '</div>' + notice + paging;
     }
 
     function syncBusy() {
@@ -535,14 +647,34 @@
       }
     }
 
+    function syncItems() {
+      if (state.tab !== 'items') return;
+      const visible = visibleWorkItems();
+      const previous = state.item;
+      if (!visible.some(item => item.id === previous)) {
+        state.item = visible[0]?.id || '';
+        state.detailOpen = false;
+      }
+      renderPlanItems(visible);
+      if (previous !== state.item) void load('items');
+    }
+
     async function load(tab = state.tab, id, refresh = false) {
       if (state.busy) {
         state.pendingNavigation = { tab, id, refresh };
         return;
       }
       clearTimeout(detailTimer);
+      if (refresh) undo = null;
       const request = ++navigation;
-      const sameTab = tab === state.tab;
+      const previousTab = state.tab;
+      const sameTab = tab === previousTab;
+      clearTimeout(searchTimer);
+      if (!sameTab || refresh) {
+        cursors = [''];
+        state.composer = '';
+        live.selectConversation('');
+      }
       if (refresh && !isSettings(tab)) {
         feedbackRead = null;
         state.data = null;
@@ -555,6 +687,10 @@
         lastSettingsTab = tab;
       }
       state.tab = tab;
+      if (!sameTab || (inboxTabs.includes(tab) && JSON.stringify(pageInput()) !== pageKey)) {
+        state.data = null;
+        pageKey = '';
+      }
       if (id) {
         state.item = id;
         state.detailOpen = true;
@@ -569,7 +705,7 @@
         errors.push(String(error?.message || error));
         reportErrors();
       };
-      if (tab === 'maintenance') return;
+      if (tab === 'maintenance') return loadStorage();
       if (tab === 'settings-ai') {
         await live.response.loadDecision();
         if (current() && !settingsDraft) {
@@ -584,17 +720,23 @@
           revealWorkItem(alreadyVisible);
           document.getElementById('todo-detail-title')?.focus({ preventScroll: true });
         }
-        await readFeedback(refresh).catch(loadingError);
-        if (!current()) return;
         try {
           if (!cachedItems() || refresh) await readItems(refresh);
           if (!current()) return;
-          if (!workItem(state.item)) state.item = id || items()[0]?.id || '';
+          if (!sameTab || refresh || !state.data) {
+            const ids = (cachedItems() || []).flatMap(item => item.feedback_ids || []);
+            const data = await queue.references(invoke, ids, current);
+            if (!current()) return;
+            state.data = data;
+          }
           const selected = workItem(id);
+          if (selected && !alreadyVisible) revealWorkItem(selected);
+          const filtered = visibleWorkItems();
+          if (!filtered.some(item => item.id === state.item)) state.item = filtered[0]?.id || '';
+          renderPlanItems(filtered);
           const active = workItem(state.item);
           if (!editing()) render();
           if (id && !alreadyVisible && selected) {
-            revealWorkItem(selected);
             document.getElementById('todo-detail-title')?.focus({ preventScroll: true });
           }
           if (id && !selected) status('历史来源不可用或记录不存在，请核对原账号。', true);
@@ -627,15 +769,15 @@
             .find(button => button.dataset.value === key)?.focus({ preventScroll: true });
         }
       };
-      const showData = tab !== 'settings-live' && (!state.data || refresh);
-      const reads = [];
-      if (showData) reads.push(readFeedback(refresh).then(showLoaded).catch(loadingError));
-      else if (tab === 'settings-live' && !state.data) reads.push(readFeedback(true).then(showLoaded).catch(loadingError));
-      if (inboxTabs.includes(tab) || tab === 'settings-live') {
-        reads.push(live.refresh({ settings: tab === 'settings-live' }).then(() => {
-          showLoaded();
-        }).catch(loadingError));
+      if (inboxTabs.includes(tab)) {
+        if (refresh || !live.loaded() || !inboxTabs.includes(previousTab)) await live.refresh().catch(loadingError);
+        if (!current()) return;
+        await readFeedback(true).then(showLoaded).catch(loadingError);
+        reportErrors();
+        return;
       }
+      const reads = [readFeedback(refresh || !sameTab).then(showLoaded).catch(loadingError)];
+      if (tab === 'settings-live') reads.push(live.refresh({ settings: true }).then(showLoaded).catch(loadingError));
       if (isSettings(tab)) {
         reads.push(readProjects(refresh).then(showLoaded).catch(loadingError));
       }
@@ -698,9 +840,45 @@
       void load(button.dataset.feedbackTab, undefined, true);
     }));
 
+    // A draft can follow a message across pages, but cannot cross accounts.
+    // Only editable fields are restored. Never replay a send confirmation.
+    function draftKey(form) {
+      const kind = form?.dataset.feedbackForm;
+      if (!['confirm','reply'].includes(kind)) return '';
+      const row = state.data?.feedback?.find(r => r.id === form.elements.feedback_id.value);
+      return row ? kind + ':' + queue.identity(row) : '';
+    }
+
+    function discardDraft(form) {
+      if (drafts.delete(draftKey(form))) onDraftChanged?.();
+      if (form === draftForm) draftForm = null;
+    }
+
+    function restoreDrafts() {
+      panel.querySelectorAll('form[data-feedback-form]').forEach(form => {
+        const draft = drafts.get(draftKey(form));
+        if (!draft) return;
+        for (const [name, value] of Object.entries(draft.fields)) {
+          const field = form.elements.namedItem(name);
+          if (field && field.type !== 'hidden') field.value = value;
+        }
+        const close = form.closest('.message-composer')?.querySelector('[data-feedback-action="close-composer"]');
+        if (close) close.textContent = '放弃草稿';
+      });
+    }
+
     function trackEdit(input) {
       if (!input.form || input.name === 'response_route') return;
       draftForm = input.form;
+      const key = draftKey(draftForm);
+      if (key && input.name && input.type !== 'hidden') {
+        const draft = drafts.get(key) || { fields: {} };
+        draft.fields[input.name] = input.value;
+        drafts.set(key, draft);
+        const close = draftForm.closest('.message-composer')?.querySelector('[data-feedback-action="close-composer"]');
+        if (close) close.textContent = '放弃草稿';
+        onDraftChanged?.();
+      }
       if (isSettings(state.tab) && input.name && input.name !== 'message') {
         markSettingsDraft(input.form.dataset.feedbackForm || '');
       }
@@ -709,6 +887,16 @@
     panel.addEventListener('change', event => {
       const input = event.target;
       trackEdit(input);
+      if (input.matches('[data-history-all], [data-history-id]')) {
+        const all = panel.querySelector('[data-history-all]');
+        const choices = [...panel.querySelectorAll('[data-history-id]')];
+        if (input === all) choices.forEach(box => { box.checked = all.checked; });
+        const count = choices.filter(box => box.checked).length;
+        all.indeterminate = count > 0 && count < choices.length;
+        all.checked = count > 0 && count === choices.length;
+        panel.querySelector('[data-feedback-action="dismiss-history"]').textContent = '标为无需行动（' + count + '）';
+        return;
+      }
       if (input.dataset.settingsRoute) {
         if (!confirmSettingsNavigation()) {
           input.value = state.tab;
@@ -767,6 +955,53 @@
         menu.open = false;
         menu.querySelector('summary').focus({ preventScroll: true });
       }
+      if (name === 'storage-preview' || name === 'storage-cancel') {
+        storageArmed = name === 'storage-preview';
+        render();
+        panel.querySelector('.storage-actions button')?.focus();
+        return;
+      }
+      if (name === 'storage-apply' && storageArmed && storeInfo) return void run(async () => {
+        storageArmed = false;
+        const operation = storeInfo.format === 'sqlite' ? 'rollback' : 'migrate';
+        try {
+          storeInfo = await call('storage', { operation, revision: storeInfo.revision, confirmed: true });
+          render();
+          status('备份和转换完成，任务、消息、关联与处置记录已核对。');
+        } catch (error) {
+          await loadStorage();
+          throw error;
+        }
+      }, '正在备份并核对数据，请稍候…');
+      if (name === 'inbox-next' || name === 'inbox-prev') {
+        if (name === 'inbox-next' && state.data?.next_cursor) cursors.push(state.data.next_cursor);
+        else if (name === 'inbox-prev' && cursors.length > 1) cursors.pop();
+        else return;
+        state.composer = '';
+        live.selectConversation('');
+        return void load(state.tab);
+      }
+      if (['dismiss-feedback','later-feedback','restore-feedback','dismiss-history','undo-triage'].includes(name)) {
+        if (name === 'undo-triage' && !undo) return;
+        const ids = name === 'undo-triage' ? undo.ids : name === 'dismiss-history'
+          ? [...panel.querySelectorAll('[data-history-id]:checked')].map(box => box.dataset.historyId) : [value];
+        if (!ids.length) return status('请先勾选需要整理的消息。');
+        const operation = name === 'dismiss-history' ? 'dismiss_history' : name === 'later-feedback' ? 'snooze' : ['restore-feedback', 'undo-triage'].includes(name) ? 'restore' : 'dismiss';
+        return void run(async () => {
+          const originals = name === 'undo-triage' ? undo.originals : state.data.feedback
+            .filter(r => ids.includes(r.id)).map(({id, account_id, organization_id, stream_origin}) => ({id, account_id, organization_id, stream_origin}));
+          await queue.checkOwnership(invoke, ids, originals);
+          const tomorrow = new Date();
+          tomorrow.setDate(tomorrow.getDate() + 1);
+          await call('triage', { operation, feedback_ids: ids,
+            ...(operation === 'snooze' ? { date: tomorrow.toLocaleDateString('sv-SE') } : {}) });
+          undo = operation === 'restore' ? null : { ids, originals, text: operation === 'snooze' ? '已移至稍后，明天回到待整理。' : ids.length + ' 条消息已标为无需行动。' };
+          state.composer = '';
+          await read();
+          render();
+          if (!undo) status('已恢复到待整理。');
+        });
+      }
       if (name === 'subview') {
         if (value === state.tab || !confirmSettingsNavigation()) return;
         state.composer = '';
@@ -808,19 +1043,26 @@
         state.inboxQuery = '';
         state.composer = '';
         state.tab = 'live';
+        cursors = [''];
+        await readFeedback(true);
+        await ensureRow(value);
         render();
       });
-      if (name === 'stored-source') {
+      if (name === 'stored-source') return void run(async () => {
         state.inboxQuery = '';
         state.composer = '';
+        state.tab = 'live';
+        cursors = [''];
+        await readFeedback(true);
+        await ensureRow(value);
         live.focusFeedback(value);
-        return void load('live');
-      }
+        render();
+      });
       if (name === 'stream-stage') return void run(async () => {
         const row = await call('stream.stage', { material: await live.material(value) });
         if (row.can_analyze) await call('reply.generate', { feedback_id: row.feedback_id });
         await read();
-        const staged = state.data.feedback.find(candidate => candidate.id === row.feedback_id);
+        const staged = await ensureRow(row.feedback_id);
         if (staged && needsReply(staged)) openComposer(row.feedback_id, 'reply');
         else if (staged && needsReview(staged)) openComposer(row.feedback_id, 'work');
         else render();
@@ -841,6 +1083,7 @@
         return;
       }
       if (name === 'close-composer') {
+        discardDraft(button.closest('.message-composer').querySelector('form'));
         const article = button.closest('[data-thread-message]')?.dataset.threadMessage;
         const mode = state.composer;
         state.composer = '';
@@ -893,13 +1136,17 @@
       if (name === 'promote') return void run(async () => {
         await call('reply.promote', { feedback_id: value });
         await read();
+        await ensureRow(value);
         openComposer(value, 'work');
       });
       if (name === 'generate') return void run(async () => {
         const result = await call('reply.generate', { feedback_id: value });
         state.question = value;
         await read();
-        if (result.state === 'no_reply') openComposer(value, 'work');
+        if (result.state === 'no_reply') {
+          await ensureRow(value);
+          openComposer(value, 'work');
+        }
         else render();
         status(result.state === 'draft' ? '引用回复草稿已生成。' :
           result.state === 'no_reply' ? '建议已加入待确认。' : '消息已标为待人工处理。');
@@ -971,6 +1218,7 @@
             const material = await live.material(fields.request_id, fields.excerpt);
             const row = await call('stream.stage', { material });
             await read();
+            await ensureRow(row.feedback_id);
             openComposer(row.feedback_id, 'work');
             status('摘录已加入待确认。');
           });
@@ -995,6 +1243,7 @@
         case 'reply':
           void run(async () => {
             await call('reply.save', fields);
+            discardDraft(form);
             await read(); render();
             status('回复草稿已保存。');
           });
@@ -1048,8 +1297,11 @@
           void run(async () => {
             const row = state.data?.feedback?.find(r => r.id === fields.feedback_id);
             if (!row || !needsReview(row)) throw new Error('来源已变化，请刷新核对。');
+            const [fresh] = await queue.checkOwnership(invoke,[row.id],[row]);
+            if (!(await readProjects(true)).some(p => p.id === fields.project_id)) throw new Error('项目不可用，请重新选择。');
             const account = await picker.lookup({kind:'account'});
-            const receipt = await window.workLogHost.ingest(invoke, row, fields, account);
+            const receipt = await window.workLogHost.ingest(invoke, fresh, fields, account);
+            discardDraft(form);
             const confirmed = receipt.replayed ? '助理已找到原待办。' : '已投递到助理待办。';
             state.composer = '';
             try {
@@ -1068,6 +1320,7 @@
     async function openLocation(location) {
       if (state.busy || editing()) throw new Error('请先完成当前操作，再从收件箱重新打开。');
       const revision = ++navigation;
+      cursors = [''];
       state.inboxQuery = '';
       if (location.destination === 'message' || (location.destination === 'reply' && !location.reference)) {
         await live.openSource(location);
@@ -1084,7 +1337,10 @@
         await load('items', location.reference, true);
         return;
       }
+      state.tab = location.destination === 'pending' ? 'pending' : 'replies';
       await readFeedback(true);
+      if (revision !== navigation) return;
+      await ensureRow(location.reference);
       if (revision !== navigation) return;
       const row = state.data?.feedback?.find(item => item.id === location.reference &&
         item.stream_origin?.request_id === location.request_id &&
@@ -1101,11 +1357,11 @@
       }
     }
 
-    return { visible, load, readFeedback, openLocation, selectedItem: () => state.item,
+    return { visible, load, readFeedback, syncItems, openLocation, selectedItem: () => state.item,
       loadSettings: (tab = lastSettingsTab, refresh = false) => {
         if (confirmSettingsNavigation()) return load(tab, undefined, refresh);
       },
-      hasSettingsDraft: () => Boolean(settingsDraft),
+      hasSettingsDraft: () => Boolean(settingsDraft) || drafts.size > 0,
       leaveSettings: () => {
         if (state.busy || !confirmSettingsNavigation()) return false;
         if (isSettings(state.tab)) {
@@ -1117,9 +1373,13 @@
       },
       sourceTime: id => sourceTimes((state.data?.feedback || []).filter(row => row.work_item_id === id))[0]?.occurred_at,
       filterInbox: query => {
-      if (!inboxTabs.includes(state.tab)) return;
-      state.inboxQuery = query;
-      if (!state.busy) render();
-    } };
+        if (!inboxTabs.includes(state.tab)) return;
+        state.inboxQuery = query;
+        cursors = [''];
+        state.composer = '';
+        live.selectConversation('');
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(() => void load(state.tab), 180);
+      } };
   };
 })();

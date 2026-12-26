@@ -231,7 +231,8 @@ func handleCore(request jsonrpc.Request) (any, *jsonrpc.Error) {
 	switch request.Method {
 	case "work-log.item.upsert", "work-log.item.update", "work-log.item.delete", "work-log.item.references",
 		"work-log.project.work.update", "work-log.plan.save", "work-log.plan.auto",
-		"work-log.feedback.confirm", "work-log.feedback.handoff", "work-log.feedback.log", "work-log.feedback.svn.follow-up":
+		"work-log.feedback.confirm", "work-log.feedback.handoff", "work-log.feedback.log",
+		"work-log.feedback.svn.preview", "work-log.feedback.svn.inspect", "work-log.feedback.svn.follow-up":
 		return nil, &jsonrpc.Error{Code: -32601, Message: "历史工作项及排期只读，请在 HiMind 助理中核对待办。"}
 	}
 	if strings.HasPrefix(request.Method, "work-log.feedback.") {

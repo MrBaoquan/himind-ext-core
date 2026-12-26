@@ -44,7 +44,7 @@ func normalizeDecisionSettings(settings decisionSettings) decisionSettings {
 }
 
 func readDecisionSettings(root string) (decisionSettings, error) {
-	file, err := readWorkItems(root)
+	file, err := readSelected(root, workSelection{})
 	if err != nil {
 		return decisionSettings{}, err
 	}
@@ -81,7 +81,7 @@ func saveDecisionSettings(root string, settings decisionSettings) (decisionSetti
 		return settings, err
 	}
 	defer unlock()
-	file, err := readWorkItems(root)
+	file, err := readSelected(root, workSelection{})
 	if err != nil {
 		return settings, err
 	}

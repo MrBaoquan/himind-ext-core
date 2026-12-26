@@ -7,8 +7,8 @@
     <!-- 资源带版本后缀：插件 UI 由 Agent 直接按路径提供，不带缓存头；版本号变化会让 WebView
          重新拉取 app.js/app.css，避免界面改版后仍显示旧脚本。改动前端资源时请同步提升。 -->
     <meta name="himind-appearance" content="2" />
-    <link rel="stylesheet" href="variables.css?v=0.38.0" />
-    <link rel="stylesheet" href="app.css?v=0.38.0" />
+    <link rel="stylesheet" href="variables.css?v=0.39.0" />
+    <link rel="stylesheet" href="app.css?v=0.39.0" />
   </head>
   <body>
     <header class="topbar" id="workbench-topbar">
@@ -79,6 +79,7 @@
           <button type="button" class="seg-btn active" data-feedback-tab="queue" aria-pressed="true">钉钉反馈</button>
           <button type="button" class="seg-btn" data-feedback-tab="items" aria-pressed="false">历史工作项</button>
         </nav>
+        <button class="btn primary" id="manual-feedback" type="button" aria-haspopup="dialog">手动反馈</button>
       </div>
       <div class="todo-workspace" id="todo-plan" data-section="queue">
         <aside class="todo-list" id="todo-list" aria-labelledby="todo-list-title">
@@ -98,6 +99,7 @@
               <option value="source-asc">来源时间 · 最早</option>
               <option value="updated">最近更新</option>
               <option value="due">截止日期</option>
+              <option value="priority">优先级</option>
             </select>
           </div>
           <div id="plan-backlog-list" class="todo-scroll" aria-label="工作项列表"></div>
@@ -105,6 +107,33 @@
         <section id="feedback-panel" class="feedback-panel todo-panel" aria-label="工作项详情"></section>
       </div>
     </div>
+
+    <dialog class="modal" id="manual-feedback-dialog" aria-labelledby="manual-feedback-title">
+      <form id="manual-feedback-form">
+        <div class="modal-head"><div>
+          <strong id="manual-feedback-title">手动反馈</strong>
+          <span class="meta">按项目授权投递到助理待办。请只填写办理所需的内容。</span>
+        </div></div>
+        <fieldset class="manual-grid">
+          <label class="field"><span>项目</span><select name="project_id" required autofocus></select></label>
+          <label class="field"><span>办理方式</span><select name="kind" required>
+            <option value="human">本人办理</option><option value="ai">AI 办理</option>
+            <option value="mixed" selected>混合办理（AI 与本人）</option>
+          </select></label>
+          <label class="field feedback-wide"><span>摘要</span><textarea name="summary" rows="3" required maxlength="1000" placeholder="说明需要完成的工作和线下跟进事项"></textarea></label>
+          <label class="field"><span>截止时间（选填）</span><input type="datetime-local" name="due_at"></label>
+          <label class="field"><span>回访时间（选填）</span><input type="datetime-local" name="follow_up_at"></label>
+          <label class="field feedback-wide"><span>原文引用（选填）</span><input name="message_ref" maxlength="2048" aria-describedby="manual-ref-help" placeholder="例如工单编号或消息链接"></label>
+          <p class="meta feedback-wide" id="manual-ref-help">相同引用只投递一次，请为不同反馈使用不同引用。留空时按本次草稿去重。</p>
+        </fieldset>
+        <p id="manual-feedback-status" role="status" class="meta"></p>
+        <div class="manual-actions">
+          <button type="button" class="btn" id="manual-feedback-cancel">取消</button>
+          <button type="button" class="btn" id="manual-feedback-reload" hidden>重载项目</button>
+          <button type="submit" class="btn primary">投递到助理</button>
+        </div>
+      </form>
+    </dialog>
 
     <div class="modal-backdrop" id="manual-backdrop" hidden>
       <section id="manual-form" class="modal" role="dialog" aria-modal="true" aria-labelledby="manual-title">
@@ -227,7 +256,7 @@
             <h1>报告</h1>
             <p>按周期回看：项目 · 功能 · 工时。</p>
           </div>
-          <div class="detail-tools"><span id="report-range" class="badges"></span></div>
+          <div class="detail-tools"><button type="button" class="btn subtle" id="report-review">复盘已完成待办</button><span id="report-range" class="badges"></span></div>
         </div>
         <div class="report-controls">
           <div class="seg" role="group" aria-label="报告周期" id="report-periods"></div>
@@ -299,12 +328,14 @@
       </section>
     </div>
 
-    <script src="dingtalk-picker.js?v=0.38.0"></script>
-    <script src="response-rules.js?v=0.38.0"></script>
-    <script src="live-inbox.js?v=0.38.0"></script>
-    <script src="project-picker.js?v=0.38.0"></script>
-    <script src="feedback.js?v=0.38.0"></script>
-    <script src="assistant.js?v=0.38.0"></script>
-    <script src="app.js?v=0.38.0"></script>
+    <script src="dingtalk-picker.js?v=0.39.0"></script>
+    <script src="response-rules.js?v=0.39.0"></script>
+    <script src="live-inbox.js?v=0.39.0"></script>
+    <script src="project-picker.js?v=0.39.0"></script>
+    <script src="feedback-queue.js?v=0.39.0"></script>
+    <script src="feedback.js?v=0.39.0"></script>
+    <script src="assistant.js?v=0.39.0"></script>
+    <script src="manual-feedback.js?v=0.39.0"></script>
+    <script src="app.js?v=0.39.0"></script>
   </body>
 </html>

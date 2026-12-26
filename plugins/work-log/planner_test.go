@@ -303,6 +303,8 @@ func TestAutoPlanSchedulesWorkItems(t *testing.T) {
 	legacyFixture(t, "work-log.item.upsert", `{"log_root":`+quote(root)+`,"work_item":{"project":"自动排期项目","title":"等待设计稿","priority":"P0","status":"waiting","waiting_on":"设计组","waiting_for":"设计稿"}}`)
 	legacyFixture(t, "work-log.item.upsert", `{"log_root":`+quote(root)+`,"work_item":{"project":"自动排期项目","title":"先做P0","priority":"P0","estimate_minutes":90,"remaining_minutes":90}}`)
 	legacyFixture(t, "work-log.item.upsert", `{"log_root":`+quote(root)+`,"work_item":{"project":"自动排期项目","title":"再做P1","priority":"P1","estimate_minutes":60,"remaining_minutes":60}}`)
+	tomorrow := time.Now().AddDate(0, 0, 1).Format(time.DateOnly)
+	legacyFixture(t, "work-log.item.upsert", `{"log_root":`+quote(root)+`,"work_item":{"project":"自动排期项目","title":"明天再做","priority":"P0","scheduled_for":`+quote(tomorrow)+`,"estimate_minutes":30,"remaining_minutes":30}}`)
 	date := time.Now().Format("2006-01-02")
 	result := legacyFixture(t, "work-log.plan.auto", `{"log_root":`+quote(root)+`,"date":`+quote(date)+`}`)
 	plan := result["plan"].(map[string]any)
@@ -314,6 +316,9 @@ func TestAutoPlanSchedulesWorkItems(t *testing.T) {
 	for _, raw := range blocks {
 		block := raw.(map[string]any)
 		if block["kind"] == "focus" {
+			if block["title"] == "明天再做" {
+				t.Fatal("未来的工作项被提前排入今天")
+			}
 			if block["title"] == "等待设计稿" {
 				t.Fatal("等待他人的工作项被排入专注时间")
 			}

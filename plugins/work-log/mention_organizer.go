@@ -15,9 +15,11 @@ const backgroundOrganizeCapability = "work-log.feedback.stream.organize"
 var (
 	dingMentionPrefix = regexp.MustCompile(`^@[^\s，,：:、！？!?]{1,40}[\s，,：:、]+`)
 	mentionDate       = regexp.MustCompile(`今天|明天|后天|\b\d{4}-\d{2}-\d{2}\b`)
-	mentionRequest    = regexp.MustCompile(`请(你|您|帮忙|帮我|协助)|麻烦(你|您|帮忙|帮我)|能否|能不能|可以|方不方便|可不可以|辛苦(你|您)|^(请|麻烦|帮忙)`)
+	mentionRequest    = regexp.MustCompile(`请(你|您|帮忙|帮我|协助)|麻烦(你|您|帮忙|帮我)|能否|能不能|可以|方不方便|可不可以|辛苦(你|您)|^(?:(?:今天|明天|后天)[，,\s]*)?(请|麻烦|帮忙)`)
 	mentionAction     = regexp.MustCompile(`现场调试|调试|核对|检查|确认|提交|补充|整理|提供|准备|验收|更新|修复|测试|跟进|处理|安装`)
 	mentionUnclear    = regexp.MustCompile(`@|谁|负责人|由.+负责|可以吗|这件事|那个|他们|我们|是否已|有没有|好了吗|完成了吗|好没好|了没|怎么|如何|能不能用|能否正常|能否运行|可以运行|可以使用|先别|不要|不用|无需|不必|不需要|等我|我来|请问|帮问|[。！？!?].+|[\r\n]|(?:https?://)`)
+	mentionTaskSignal = regexp.MustCompile(`今天|明天|后天|周[一二三四五六日天]|下周|月底|之前|截止|尽快|紧急|务必|需要|记得|别忘|请|帮|发给|回复|交付|安排|审批|排查|处理|跟进|负责|故障|异常|报错|修一下|看一下|催一下`)
+	mentionReceipt    = regexp.MustCompile(`^(?:收到(?:了)?|好的|知道了|了解|明白|谢谢|感谢|辛苦了|OK|ok)(?:[，,。！!\s]*(?:谢谢|感谢|辛苦了|收到(?:了)?))?[，,。！!\s]*$`)
 	mentionBareObject = regexp.MustCompile(`^(?:一下|下|吗|一下吗|下吗|吧)?[，,。！？!?\s]*$`)
 	mentionBarePrefix = regexp.MustCompile(`^(?:(?:今天|明天|后天|\d{4}-\d{2}-\d{2}|请|你|您|帮忙|帮我|协助|麻烦|能否|能不能|可以|方不方便|可不可以|辛苦|[，,：:\s])+)?$`)
 )
@@ -116,9 +118,10 @@ func organizeChannelSuggestion(root string, material *streamFeedbackMaterial, su
 	if msg.OccurredAtMS > 0 {
 		message.OccurredAt = occurred.UTC().Format(time.RFC3339)
 	}
+	keys := messageKeys(message)
 	id := message.Key()
 	if private {
-		id = shortHash("private-organized|" + material.AccountID + "|" + id)
+		id = privateFeedbackID(material.AccountID, id)
 		message = productfeedback.Message{Title: "私聊待确认", Kind: "follow_up", OccurredAt: message.OccurredAt}
 		if decision.reviewReason == "" {
 			decision.title = "私聊跟进 · " + decision.action
@@ -130,11 +133,22 @@ func organizeChannelSuggestion(root string, material *streamFeedbackMaterial, su
 		return nil, err
 	}
 	defer unlock()
-	file, err := readWorkItems(root)
+	file, err := readSelected(root, workSelection{ids: keys})
 	if err != nil {
 		return nil, err
 	}
+	if private {
+		id = existingPrivateID(file.Feedback, id, material)
+	} else {
+		id = groupFeedbackID(file.Feedback, message)
+	}
 	old, existed := file.Feedback.Messages[id]
+	// Raw messages remain in the Agent inbox. Do not create permanent
+	// placeholders for acknowledgements or unclassified direct conversations.
+	if !existed && suggestedTitle == "" && (mentionReceipt.MatchString(strings.TrimSpace(dingMentionPrefix.ReplaceAllString(body, ""))) ||
+		(private && decision.reviewReason != "" && !mentionRequest.MatchString(body) && !mentionAction.MatchString(body) && !mentionTaskSignal.MatchString(body))) {
+		return map[string]any{"state": "record_only"}, nil
+	}
 	if existed && !private && old.AccountID != material.AccountID {
 		return map[string]any{"state": "another_account"}, nil
 	}
@@ -156,7 +170,7 @@ func organizeChannelSuggestion(root string, material *streamFeedbackMaterial, su
 		}
 	}
 	origin := file.Feedback.Origins[id]
-	if origin.Organized {
+	if origin.Organized || (private && origin.Private) {
 		if !private && suggestedTitle != "" && !origin.ModelSuggestion {
 			old.Title = suggestedTitle
 			file.Feedback.Messages[id] = old

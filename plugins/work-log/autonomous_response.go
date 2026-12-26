@@ -60,7 +60,7 @@ func processAutonomousResponse(root string, scope responseScope, material *strea
 	if err != nil {
 		return responseDecision{}, err
 	}
-	file, err := readWorkItems(root)
+	file, err := readSelected(root, workSelection{})
 	if err != nil {
 		unlock()
 		return responseDecision{}, err
@@ -99,7 +99,7 @@ func processAutonomousResponse(root string, scope responseScope, material *strea
 		return responseDecision{}, err
 	}
 	defer unlock()
-	file, err = readWorkItems(root)
+	file, err = readSelected(root, workSelection{})
 	if err != nil {
 		return responseDecision{}, err
 	}

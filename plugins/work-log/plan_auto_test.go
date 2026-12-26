@@ -244,7 +244,7 @@ func autoPlanCap(in input) (any, error) {
 	board, _ := boardResult.(map[string]any)
 	projectInfo := planProjectMap(board)
 
-	itemsFile, err := readWorkItems(root)
+	itemsFile, err := readSelected(root, workSelection{})
 	if err != nil {
 		return nil, err
 	}
@@ -252,12 +252,12 @@ func autoPlanCap(in input) (any, error) {
 	hasWorkItems := map[string]bool{}
 	workItemCount := 0
 	for _, item := range itemsFile.Items {
-		if item.Status == "waiting" {
-			// A project with a waiting item already has an explicit next step.
+		if workItemBlocked(item.Status) || (item.ScheduledFor > date && item.Status != "done" && item.Status != "cancelled") {
+			// Do not reintroduce a deferred or blocked task as a project placeholder.
 			hasWorkItems[item.ProjectID] = true
 			continue
 		}
-		if item.Status == "done" || item.Status == "cancelled" || item.Status == "blocked" {
+		if item.Status == "done" || item.Status == "cancelled" {
 			continue
 		}
 		info, ok := projectInfo[item.ProjectID]

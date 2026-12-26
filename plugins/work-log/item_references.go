@@ -26,54 +26,12 @@ func resultFile(path string) (string, error) {
 	}
 }
 
-func saveWorkItemReferences(in input) (any, error) {
-	root, err := logRoot(in.LogRoot)
-	if err != nil {
-		return nil, err
-	}
-	unlock, err := lockRoot(root)
-	if err != nil {
-		return nil, err
-	}
-	defer unlock()
-	file, err := readWorkItems(root)
-	if err != nil {
-		return nil, err
-	}
-	for i := range file.Items {
-		item := &file.Items[i]
-		if item.ID != in.WorkItemID {
-			continue
-		}
-		switch {
-		case in.ResultPath != "":
-			path, err := resultFile(in.ResultPath)
-			if err != nil {
-				return nil, err
-			}
-			if slices.ContainsFunc(item.ResultPaths, func(value string) bool { return strings.EqualFold(value, path) }) {
-				return *item, nil
-			}
-			if len(item.ResultPaths) >= 30 {
-				return nil, errors.New("一个工作项最多关联 30 个成果文件")
-			}
-			item.ResultPaths = append(item.ResultPaths, path)
-		case in.RemovePath != "":
-			item.ResultPaths = slices.DeleteFunc(item.ResultPaths, func(path string) bool { return path == in.RemovePath })
-		default:
-			return nil, errors.New("请选择要关联的成果文件")
-		}
-		return *item, writeWorkItems(root, file)
-	}
-	return nil, errors.New("未找到工作项")
-}
-
 func openWorkItemResult(in input) (any, error) {
 	root, err := logRoot(in.LogRoot)
 	if err != nil {
 		return nil, err
 	}
-	file, err := readWorkItems(root)
+	file, err := readSelected(root, workSelection{})
 	if err != nil {
 		return nil, err
 	}

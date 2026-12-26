@@ -108,7 +108,7 @@ func readResponseSettings(root string, scope responseScope) (responsePolicy, *fe
 	if err != nil {
 		return responsePolicy{}, nil, err
 	}
-	file, err := readWorkItems(root)
+	file, err := readSelected(root, workSelection{})
 	if err != nil {
 		return responsePolicy{}, nil, err
 	}
@@ -138,7 +138,7 @@ func readActionAudience(root string, scope responseScope) (feedbackGroupAudience
 	if _, err := scope.key(); err != nil {
 		return feedbackGroupAudience{}, err
 	}
-	file, err := readWorkItems(root)
+	file, err := readSelected(root, workSelection{})
 	if err != nil {
 		return feedbackGroupAudience{}, err
 	}
@@ -208,7 +208,7 @@ func saveResponsePolicy(root string, scope responseScope, policy responsePolicy)
 		return responsePolicy{}, err
 	}
 	defer unlock()
-	file, err := readWorkItems(root)
+	file, err := readSelected(root, workSelection{})
 	if err != nil {
 		return responsePolicy{}, err
 	}

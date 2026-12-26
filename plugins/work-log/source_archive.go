@@ -10,18 +10,15 @@ func archiveSource(root, id string) (any, error) {
 		return nil, err
 	}
 	defer unlock()
-	file, err := readWorkItems(root)
+	file, err := readSelected(root, workSelection{ids: []string{id}})
 	if err != nil {
 		return nil, err
 	}
 	if _, exists := file.Feedback.Messages[id]; !exists || id == "" {
 		return nil, errors.New("找不到原消息，请刷新来源")
 	}
-	if file.Feedback.Archived == nil {
-		file.Feedback.Archived = map[string]bool{}
-	}
-	if !file.Feedback.Archived[id] {
-		file.Feedback.Archived[id] = true
+	if !file.Feedback.Archived[id] && file.Feedback.Triage[id].State != "dismissed" {
+		file.Feedback.setDisposition(id, feedbackDisposition{State: "dismissed"})
 		if err := writeWorkItems(root, file); err != nil {
 			return nil, err
 		}

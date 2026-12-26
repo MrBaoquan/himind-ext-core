@@ -18,7 +18,7 @@ func proposeSupportRequirement(root string, selected []string) (any, error) {
 	if len(ids) < 2 || len(ids) > 12 {
 		return nil, errors.New("请选择同一钉钉账号、产品与版本范围内 2 到 12 条待确认反馈")
 	}
-	file, err := readWorkItems(root)
+	file, err := readSelected(root, workSelection{ids: ids})
 	if err != nil {
 		return nil, err
 	}

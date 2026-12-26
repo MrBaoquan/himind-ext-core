@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   window.buildWorkLogLiveInbox = ({
-    invoke, esc, action, projects, picker, sourceName, sourceFor, sourceList = () => [], feedbackFor = () => null,
+    invoke, esc, action, projects, picker, sourceName, sourceFor, sourceList = () => [], feedbackFor = () => null, visibleMessages = () => [],
     storedMessages = () => [], messageTime, renderComposer = () => '', onGroupSaved = () => {},
   }) => {
     const call = (operation, fields = {}) => invoke('host.channel.stream.v1', { operation, ...fields });
@@ -48,15 +48,17 @@
     async function openSource({ subscription_id, request_id }) {
       const request = ++receiptRequest;
       const source = await readSource(subscription_id, request_id, true);
+      const account = await picker.lookup({kind:'account'});
+      if (!account.account_id || !account.organization_id || !sameAccount(source, account) ||
+          source.message?.request_id !== request_id) throw new Error('原文与当前账号或消息不匹配。');
       if (request !== receiptRequest) return;
       state.id = subscription_id;
       state.message = request_id;
       receiptOpen = '';
       conversationID = '';
-      const scope = state.subscriptions.find(row => row.id === subscription_id)?.scopes[0];
       state.previous = { ...source.message, kind: source.kind, subscription_id,
-        account_id: scope?.account_id || source.account_id,
-        organization_id: scope?.organization_id || source.organization_id };
+        account_id: source.account_id,
+        organization_id: source.organization_id };
       state.config = false;
       state.accountSettings = false;
       state.ruleForm = false;
@@ -78,7 +80,7 @@
             account_id: group.account_id, organization_id: group.organization_id };
           if (!previous) byMessage.set(key, candidate);
           else {
-            const preferred = (!feedbackFor(previous.request_id) && feedbackFor(message.request_id)) ? candidate : previous;
+            const preferred = (!feedbackFor(previous.request_id, previous.subscription_id) && feedbackFor(message.request_id, candidate.subscription_id)) ? candidate : previous;
             byMessage.set(key, {...preferred, response_draft: previous.response_draft || candidate.response_draft});
           }
         }
@@ -90,9 +92,9 @@
     const groupIdentity = row => row.organization_id && row.account_id && row.conversation_id && row.message_id
       ? JSON.stringify([row.organization_id, row.account_id, row.conversation_id, row.message_id]) : '';
     function records() {
-      const available = rows();
-      if (state.previous) {
-        const index = available.findIndex(row => row.request_id === state.previous.request_id ||
+      const available = [...visibleMessages()];
+      if (state.previous && state.message === state.previous.request_id) {
+        const index = available.findIndex(row => (row.request_id === state.previous.request_id && row.subscription_id === state.previous.subscription_id) ||
           (row.kind === state.previous.kind && row.organization_id === state.previous.organization_id &&
             row.account_id === state.previous.account_id && row.conversation_id === state.previous.conversation_id &&
             row.message_id && row.message_id === state.previous.message_id));
@@ -105,7 +107,7 @@
         .map(row => [groupIdentity(row), row]));
       const linked = new Set();
       const merged = available.map(row => {
-        const feedback = feedbackFor(row.request_id) || (row.kind === 'group' && stored.get(groupIdentity(row))) || null;
+        const feedback = feedbackFor(row.request_id, row.subscription_id) || (row.kind === 'group' && stored.get(groupIdentity(row))) || null;
         if (feedback) linked.add(feedback.id);
         return { ...row, feedback };
       });
@@ -124,6 +126,7 @@
     const workStatus = feedback => {
       const result = [];
       if (feedback?.work_item_id) result.push('已关联历史工作项');
+      if (feedback?.disposition === 'later') result.push(feedback.remind_on + ' 提醒');
       if (feedback?.archived) result.push('来源已归档');
       if (feedback?.reply?.state === 'sent' || feedback?.reply_state === 'quoted_reply') result.push('已回复');
       if (feedback && window.workLogInboxNeedsReview?.(feedback)) result.push('待转待办');
@@ -144,15 +147,16 @@
       {hour: '2-digit', minute: '2-digit', hour12: false}) : '';
     function renderConversation(matches, queue, filter) {
       const groups = new Map();
+      const actionable = row => filter === 'pending' ? row.feedback && window.workLogInboxNeedsReview(row.feedback) :
+        filter === 'later' ? row.feedback?.disposition === 'later' :
+        filter === 'replies' ? responseNeedsReview(row) || row.feedback && window.workLogInboxNeedsReply(row.feedback) : needsAction(row);
       for (const row of records()) {
+        if ((queue && !actionable(row)) || (!row.feedback && !recordMatches(row, matches))) continue;
         const id = threadKey(row);
         if (!groups.has(id)) groups.set(id, []);
         groups.get(id).push(row);
       }
-      const actionable = row => filter === 'pending' ? row.feedback && window.workLogInboxNeedsReview(row.feedback) :
-        filter === 'replies' ? responseNeedsReview(row) || row.feedback && window.workLogInboxNeedsReply(row.feedback) : needsAction(row);
-      const threads = [...groups].filter(([, rows]) => rows.some(row => recordMatches(row, matches)) &&
-        (!queue || rows.some(actionable)));
+      const threads = [...groups];
       const selected = threads.find(([id]) => id === conversationID) ||
         threads.find(([, rows]) => rows.some(row => row.request_id === state.message)) || threads[0];
       const activeRows = selected?.[1] || [];
@@ -160,7 +164,7 @@
       const target = activeRows.find(row => row.request_id === state.message) ||
         activeRows.find(row => (!queue || actionable(row)) && recordMatches(row, matches)) ||
         (queue ? activeRows.find(actionable) : latest);
-      const unavailable = state.failedInboxCount ? '<p class="todo-empty">部分接收范围读取失败，请刷新重试。</p>' : '';
+      const unavailable = state.failedInboxCount || rows().length > 500 ? '<p class="todo-empty">实时消息仅显示部分结果，请缩小接收范围或刷新重试。</p>' : '';
       const list = threads.length ? '<ul class="support-questions">' + threads.map(([id, rows]) => {
         const recent = rows[0];
         const name = sourceForRow(recent);
@@ -173,12 +177,17 @@
           '</button></li>';
       }).join('') + '</ul>' : unavailable ? '' : '<p class="todo-empty">' +
         (queue ? '没有待处理的会话。' : inboxLoaded ? '没有符合条件的消息。' : '正在读取消息记录…') + '</p>';
+      const targetIndex = Math.max(0, activeRows.indexOf(target));
+      const start = Math.max(0, Math.min(targetIndex - 10, activeRows.length - 21));
+      const end = start + 21;
       const timeline = '<div class="todo-scroll im-timeline" aria-label="消息时间线">' +
-        (latest ? renderMessages(activeRows, target) : '<p class="todo-empty">选择一个会话查看消息。</p>') + '</div>';
-      return '<div class="feedback-split im-inbox"><section class="feedback-pane feedback-inbox"><header class="feedback-pane-head"><h2>会话</h2><span class="meta">' +
+        (end < activeRows.length ? action('inbox-message', '更早消息', activeRows[end].request_id) : '') +
+        (latest ? renderMessages(activeRows.slice(start, end), target) : '<p class="todo-empty">选择一个会话查看消息。</p>') +
+        (start > 0 ? action('inbox-message', '更新消息', activeRows[start - 1].request_id) : '') + '</div>';
+      return '<div class="feedback-split im-inbox' + (selected && (conversationID || state.message) ? ' thread-open' : '') + '"><section class="feedback-pane feedback-inbox"><header class="feedback-pane-head"><h2>会话</h2><span class="meta">' +
         threads.length + '</span></header>' +
         '<div class="todo-scroll message-list-pane">' + unavailable + list + '</div></section><section class="feedback-pane">' +
-        '<header class="feedback-pane-head im-thread-head"><div><h2>' + esc(latest ? sourceForRow(latest) : '消息时间线') + '</h2>' +
+        '<header class="feedback-pane-head im-thread-head">' + action('inbox-conversation', '返回会话', '', 'inbox-back') + '<div><h2>' + esc(latest ? sourceForRow(latest) : '消息时间线') + '</h2>' +
         (latest ? '<span class="meta">' + (latest.kind === 'direct' ? '私聊' : '群内 @我') + ' · ' + activeRows.length + ' 条消息</span>' : '') + '</div>' +
         '</header>' + timeline + '</section></div>';
     }
@@ -195,7 +204,9 @@
         const person = row.sender || feedback?.sender || (row.kind === 'direct' ? sourceForRow(row) : '钉钉群消息');
         const selected = target === row;
         const primaryActions = (feedback?.work_item_id ? action('linked-item', '查看工作项', feedback.work_item_id) : '') +
-          (feedback && window.workLogInboxNeedsReview(feedback) ? action('review-pending', '转为待办', feedback.id, 'primary') : '') +
+          (feedback && window.workLogInboxNeedsReview(feedback) ? action('review-pending', '转为待办', feedback.id, 'primary') +
+            action('later-feedback', '明天提醒', feedback.id) + action('dismiss-feedback', '无需行动', feedback.id, 'subtle') : '') +
+          (feedback?.disposition ? action('restore-feedback', '恢复待整理', feedback.id) : '') +
           (feedback && window.workLogInboxNeedsReply(feedback) ? action('review-reply', '审阅回复', feedback.id,
             window.workLogInboxNeedsReview(feedback) ? '' : 'primary') : '') +
           (row.kind === 'group' && row.subscription_id && !feedback && !accountMention(subscription) && sourceFor?.(row.conversation_id) ?
@@ -320,7 +331,13 @@
     }
     function refresh({ settings = false } = {}) {
       if (settings) return readSubscriptions(true);
-      inboxRead ??= readSubscriptions(false).finally(() => { inboxRead = null; });
+      inboxRead ??= readSubscriptions(false).catch(error => {
+        state.inbox = [];
+        state.previous = null;
+        inboxLoaded = false;
+        state.failedInboxCount = 1;
+        throw error;
+      }).finally(() => { inboxRead = null; });
       return inboxRead;
     }
 
@@ -332,7 +349,17 @@
       state.draftReplaySupported = response.draft_replay_supported === true;
       state.accountMentionsSupported = response.account_mentions_supported === true;
       state.accountDirectSupported = response.account_direct_supported === true;
-      state.subscriptions = (response.subscriptions || []).filter(row => row.connector_id === connector);
+      let subscriptions = response.subscriptions.filter(row => row.connector_id === connector);
+      state.subscriptions = [];
+      if (subscriptions.length) {
+        const account = await picker.lookup({kind:'account'});
+        if (!account?.account_id || !account.organization_id) throw new Error('接收授权账号不可用。');
+        subscriptions = subscriptions.filter(row => row.scopes?.length && row.scopes.every(scope => sameAccount(scope,account)));
+      }
+      state.subscriptions = subscriptions;
+      if (state.previous && !state.subscriptions.some(s => s.id === state.previous.subscription_id && sameAccount(s.scopes[0],state.previous))) {
+        state.previous = null;
+      }
       state.id = current()?.id || state.subscriptions[0]?.id || '';
       if (!state.id && state.subscriptions.length === 0) state.config = true;
       if (settings) {
@@ -786,7 +813,18 @@
         '</section></div>';
     }
 
-    return { act, configure, updateConfig, refresh, render, material, openSource, configureWorkflow, workspaceOptions, senderOptions, response, settingsRoute,
+    function snapshot(matches = () => true) {
+      const all = rows();
+      const messages = all.slice(0, 500);
+      const refs = messages.map(row => ({
+        subscription_id: row.subscription_id, request_id: row.request_id,
+        occurred_at: rowTime(row) ? new Date(rowTime(row)).toISOString() : '',
+        draft: responseNeedsReview(row), matches: matches ? recordMatches(row, matches) : false,
+      }));
+      return { refs, messages, partial: Boolean(state.failedInboxCount) || all.length > 500, loaded: inboxLoaded };
+    }
+
+    return { snapshot, loaded: () => inboxLoaded, act, configure, updateConfig, refresh, render, material, openSource, configureWorkflow, workspaceOptions, senderOptions, response, settingsRoute,
       selectMessage, focusMessage, selectConversation, focusFeedback, selectedReceipt: id => {
         const selected = records().find(row => row.request_id === id);
         return selected?.kind === 'group' ? renderRuns(selected) : '';

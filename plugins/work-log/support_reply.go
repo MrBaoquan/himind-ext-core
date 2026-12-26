@@ -53,7 +53,7 @@ func saveSupportArticle(root string, in feedbackInput) (any, error) {
 		return nil, err
 	}
 	defer unlock()
-	file, err := readWorkItems(root)
+	file, err := readSelected(root, workSelection{})
 	if err != nil {
 		return nil, err
 	}
@@ -173,7 +173,7 @@ func updateSupportReply(root, id string, update func(*workItemsFile, productfeed
 		return supportReply{}, err
 	}
 	defer unlock()
-	file, err := readWorkItems(root)
+	file, err := readSelected(root, workSelection{ids: []string{id}})
 	if err != nil {
 		return supportReply{}, err
 	}
@@ -193,7 +193,7 @@ func updateSupportReply(root, id string, update func(*workItemsFile, productfeed
 }
 
 func generateSupportReply(root string, in feedbackInput) (any, error) {
-	file, err := readWorkItems(root)
+	file, err := readSelected(root, workSelection{ids: []string{in.FeedbackID}})
 	if err != nil {
 		return nil, err
 	}
@@ -237,11 +237,7 @@ func draftSupportReply(source feedbackSource, question string, articles []suppor
 	var candidates []supportArticle
 	reason := ""
 	if actions.ProductAnswer {
-		knowledge := articles
-		if isSVNSupport(source.Product) {
-			knowledge = append(slices.Clone(articles), svnSupportArticles(source.Product)...)
-		}
-		candidates, reason = matchingSupportArticles(source, question, knowledge)
+		candidates, reason = matchingSupportArticles(source, question, articles)
 	}
 	type articleText struct {
 		ID      int    `json:"id"`

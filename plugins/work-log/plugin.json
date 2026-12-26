@@ -7,9 +7,9 @@
     "collaboration-delivery",
     "docs-knowledge"
   ],
-  "description": "按项目回看会话和交付证据，生成工作日志和周期报告。可将钉钉反馈投递到助理待办。",
-  "release_notes": "新增交付复盘。钉钉反馈经用户确认投递到助理，历史工作项只读保留。需配套支持待办入站和交付复盘的 Agent 构建。",
-  "version": "0.38.0",
+  "description": "投递手动或钉钉反馈到个人待办，按项目回看会话和交付证据，整理工作日志和周期报告。",
+  "release_notes": "手动与钉钉反馈可投递到助理，复盘支持分页和交付回链。新增历史消息整理和可回退的 SQLite 迁移。旧工作项只读，专用工程诊断已迁出。",
+  "version": "0.39.0",
   "capability_namespace": "work-log",
   "distribution_targets": [
     "workbench",
@@ -663,87 +663,6 @@
       "risk_level": "read_only"
     },
     {
-      "id": "work-log.feedback.svn.preview",
-      "description": "基于 SVN 帮助与本次提供的项目流程拟答，返回审阅草稿",
-      "availability": "local",
-      "risk_level": "read_only",
-      "timeout_seconds": 120,
-      "input_schema": {
-        "type": "object",
-        "properties": {
-          "text": {
-            "type": "string",
-            "maxLength": 1500
-          },
-          "project_facts": {
-            "type": "string",
-            "maxLength": 3000
-          }
-        },
-        "required": [
-          "text"
-        ],
-        "additionalProperties": false
-      }
-    },
-    {
-      "id": "work-log.feedback.svn.inspect",
-      "description": "核对 SVN 工作副本与提供的通知、群绑定证据",
-      "availability": "local",
-      "risk_level": "read_only",
-      "timeout_seconds": 50,
-      "input_schema": {
-        "type": "object",
-        "properties": {
-          "log_root": {
-            "type": "string"
-          },
-          "diagnostic": {
-            "type": "object",
-            "properties": {
-              "project_id": {
-                "type": "string",
-                "maxLength": 256
-              },
-              "workspace_id": {
-                "type": "string",
-                "maxLength": 256
-              },
-              "revision": {
-                "type": "string",
-                "maxLength": 120
-              },
-              "exhibit": {
-                "type": "string",
-                "maxLength": 120
-              },
-              "notification": {
-                "type": "string",
-                "maxLength": 120
-              },
-              "binding": {
-                "type": "string",
-                "maxLength": 120
-              },
-              "target_group": {
-                "type": "string",
-                "maxLength": 120
-              },
-              "feedback_id": {
-                "type": "string",
-                "maxLength": 256
-              }
-            },
-            "additionalProperties": false
-          }
-        },
-        "required": [
-          "diagnostic"
-        ],
-        "additionalProperties": false
-      }
-    },
-    {
       "id": "work-log.feedback.directory",
       "description": "读取当前钉钉账号并按名称查找群聊、联系人或指定私聊会话",
       "availability": "local",
@@ -974,7 +893,7 @@
     },
     {
       "id": "work-log.feedback.list",
-      "description": "查看钉钉消息、来源配置和只读的历史关联",
+      "description": "查询反馈摘要或按游标分页读取消息，每页最多 50 条。实时收件箱仅传来源引用，不传原文。",
       "availability": "local",
       "risk_level": "read_only",
       "input_schema": {
@@ -982,9 +901,146 @@
         "properties": {
           "log_root": {
             "type": "string"
+          },
+          "view": {
+            "type": "string",
+            "enum": [
+              "summary",
+              "queue",
+              "pending",
+              "replies",
+              "later",
+              "records",
+              "sources",
+              "references",
+              "storage",
+              "history"
+            ]
+          },
+          "cursor": {
+            "type": "string"
+          },
+          "query": {
+            "type": "string"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "stream_refs": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "type": "object",
+              "properties": {
+                "subscription_id": {
+                  "type": "string"
+                },
+                "request_id": {
+                  "type": "string"
+                },
+                "occurred_at": {
+                  "type": "string"
+                },
+                "draft": {
+                  "type": "boolean"
+                },
+                "matches": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "subscription_id",
+                "request_id"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "feedback_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200
           }
         },
         "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "work-log.feedback.triage",
+      "description": "将所选反馈标为无需行动、稍后提醒或恢复待确认，不更改回复或工作项",
+      "availability": "local",
+      "risk_level": "local_write",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "log_root": {
+            "type": "string"
+          },
+          "feedback_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "minItems": 1
+          },
+          "operation": {
+            "type": "string",
+            "enum": [
+              "dismiss",
+              "snooze",
+              "restore",
+              "dismiss_history"
+            ]
+          },
+          "date": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "feedback_ids",
+          "operation"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "work-log.feedback.storage",
+      "description": "用户确认后先整库备份，核验预览版本，再迁移到 SQLite 或将当前全部数据退回 JSON",
+      "availability": "local",
+      "risk_level": "local_write",
+      "timeout_seconds": 120,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "log_root": {
+            "type": "string"
+          },
+          "operation": {
+            "type": "string",
+            "enum": [
+              "migrate",
+              "rollback"
+            ]
+          },
+          "revision": {
+            "type": "string",
+            "minLength": 64,
+            "maxLength": 64
+          },
+          "confirmed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "operation",
+          "revision",
+          "confirmed"
+        ],
         "additionalProperties": false
       }
     },
