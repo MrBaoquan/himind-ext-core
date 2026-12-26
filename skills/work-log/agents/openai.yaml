@@ -1,4 +1,4 @@
 interface:
   display_name: "工作日志助手"
-  short_description: "整理工作日志，维护当前工作台与每日计划"
-  default_prompt: "使用 $work-log：用户要记录时把当前会话整理成条目并写入；用户要查看当前工作时读取 work-log.project.board；用户要安排今天时结合项目、工作项和日历生成计划，经确认后用 work-log.plan.save 保存。"
+  short_description: "按项目整理日志、交付证据与周期报告"
+  default_prompt: "使用 $work-log 按日期和项目整理工作日志。先核对可用来源和交付证据，标明未确认的事项，再按用户要求保存条目或生成报告。"
