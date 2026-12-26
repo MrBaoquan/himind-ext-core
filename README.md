@@ -184,4 +184,4 @@ Release 创建后如果只需要修复目录，应在同一源提交上重跑同
 
 按 Tag 直装（不走目录清单）时口径相同：发布清单里出现 `signature` 就必须验签通过，否则安装失败并回滚；没有签名时由 `HIMIND_REQUIRE_SIGNED_EXTENSIONS` 决定是否放行，默认与 Agent 更新一致——内嵌了生产公钥就要求签名。
 
-工作日志现已直接消费 Agent 会话服务，独立工作日志采集器退役。新候选为 work-log 0.19.1 / work-log skill 0.7.2 / daily-work-log 0.9.1；来源配置与工作区归属由 Agent 管理，日志插件只负责素材整理、日志和报表。迁移边界与验证见 [集成说明](docs/work-log-agent-session-integration.md)。退役插件历史制品不再纳入活动市场目录，历史工作流依赖锁仍保留。
+工作日志 0.38.0 和工作日志助手 0.10.0 通过配套 Agent 读取会话与交付证据。钉钉反馈可经确认投递到助理，历史工作项只读保留。升级要求与接口见[工作日志与个人待办的交接](docs/work-log-inbox-core.md)。会话服务接入和采集器退役说明见[集成说明](docs/work-log-agent-session-integration.md)。
