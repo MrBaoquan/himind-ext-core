@@ -12,7 +12,7 @@ func TestPackagePluginCanReplaceOutputInsideProject(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(root, "bin"), 0755); err != nil {
 		t.Fatal(err)
 	}
-	manifest := `{"id":"com.himind.example.tool","name":"Example","author":"Test User","categories":["software-engineering"],"description":"Example plugin.","release_notes":"Initial release.","version":"1.0.0","entry":"bin/tool.exe","runtime":"process-jsonrpc-stdio","platforms":["windows-x64"],"governance":"optional"}`
+	manifest := `{"id":"com.himind.example.tool","name":"Example","author":"Test User","categories":["software-engineering"],"description":"Example plugin.","release_notes":"Initial release.","version":"1.0.0","entry":"bin/tool.exe","runtime":"process-jsonrpc-stdio","platforms":["windows-x64"],"governance":"optional","storage":"managed-v1"}`
 	if err := os.WriteFile(filepath.Join(root, "plugin.json"), []byte(manifest), 0644); err != nil {
 		t.Fatal(err)
 	}

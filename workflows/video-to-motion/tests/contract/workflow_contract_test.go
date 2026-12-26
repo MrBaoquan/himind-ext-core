@@ -215,11 +215,11 @@ func TestWorkflowDeclaresHardPlatformAwareDependencies(t *testing.T) {
 	foundQA := false
 	for _, p := range manifest.Dependencies.Plugins {
 		if p.ID == "com.himind.motion-composer" {
-			foundQA = p.Required && p.MinVersion == "1.2.0"
+			foundQA = p.Required && p.MinVersion == "1.2.1"
 		}
 	}
 	if !foundQA {
-		t.Fatal("motion-composer must be required >=1.2.0")
+		t.Fatal("motion-composer must be required >=1.2.1")
 	}
 	if !contains(manifest.Capabilities, "motion.composer.platform.resolve") {
 		t.Fatal("platform resolve capability missing")
@@ -301,8 +301,11 @@ func contains(values []string, want string) bool {
 func TestQualityLoopIsBoundedAndFailClosed(t *testing.T) {
 	root := workflowRoot(t)
 	type loopStep struct {
-		ID               string `json:"id"`
-		ApprovalRequired bool   `json:"approval_required"`
+		ID               string         `json:"id"`
+		ApprovalRequired bool           `json:"approval_required"`
+		When             map[string]any `json:"when"`
+		FailWhen         map[string]any `json:"fail_when"`
+		DependsOn        []string       `json:"depends_on"`
 	}
 	type loopSpec struct {
 		MaxIterations int            `json:"max_iterations"`
@@ -334,11 +337,26 @@ func TestQualityLoopIsBoundedAndFailClosed(t *testing.T) {
 	if qa == nil {
 		t.Fatal("quality loop missing")
 	}
-	if qa.MaxIterations != 3 || qa.ContinueWhen == nil || qa.ExitWhen == nil {
+	// A false continue_when also terminates the host loop. Only a positive
+	// audit may exit successfully. The revise step carries the negative guard.
+	equals := func(c map[string]any, path string, value bool) bool {
+		return c["path"] == path && c["operator"] == "equals" && c["value"] == value
+	}
+	if qa.MaxIterations != 3 || qa.ContinueWhen != nil ||
+		!equals(qa.ExitWhen, "loops.V2M-QA-LOOP.latest.steps.V2M-AUDIT.ok", true) {
 		t.Fatalf("invalid QA loop: %+v", qa)
 	}
 	if len(qa.Steps) != 2 {
 		t.Fatalf("QA loop steps=%d", len(qa.Steps))
+	}
+	audit, revise := qa.Steps[0], qa.Steps[1]
+	if audit.ID != "V2M-AUDIT" || audit.When != nil ||
+		!equals(audit.FailWhen, "steps.V2M-AUDIT.same_cue_timing", false) {
+		t.Fatal("each iteration must reject changed cue timing")
+	}
+	if revise.ID != "V2M-REVISE" || !contains(revise.DependsOn, audit.ID) ||
+		!equals(revise.When, "steps.V2M-AUDIT.ok", false) {
+		t.Fatal("revise only after a negative audit")
 	}
 	for _, step := range qa.Steps {
 		if step.ApprovalRequired {
