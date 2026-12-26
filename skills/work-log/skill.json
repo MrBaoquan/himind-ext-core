@@ -15,7 +15,7 @@
   "scope": "organization",
   "description": "从已授权的会话与交付证据整理工作日志，按项目回顾日历及周、月、季、年度报告。",
   "release_notes": "日志助手专注整理已发生的工作，个人待办和交办统一在 HiMind 助理中处理。",
-  "min_agent_version": "0.3.92",
+  "min_agent_version": "0.3.95",
   "supported_clients": [
     "himind-ai",
     "codex",
@@ -118,7 +118,7 @@
     {
       "plugin_id": "com.himind.work-log",
       "required": true,
-      "min_version": "0.21.2"
+      "min_version": "0.38.0"
     }
   ],
   "risk_summary": "默认只读已授权的会话素材。经确认后写入本机日志或报告。",

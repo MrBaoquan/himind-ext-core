@@ -96,7 +96,7 @@ func desktopStreamStatuses(root string, subscriptions []string) ([]desktopStream
 		rows = append(rows, desktopStreamStatus{
 			SubscriptionID: origin.SubscriptionID, RequestID: origin.RequestID,
 			FeedbackID: id, WorkItemID: workItemID,
-			Pending: workItemID == "" && (!support || message.Kind == "bug" || reply.Promoted),
+			Pending: !file.Feedback.Archived[id] && workItemID == "" && (!support || message.Kind == "bug" || reply.Promoted),
 			Reply: support && message.ReplyState != "quoted_reply" &&
 				reply.State != "sent" && reply.State != "no_reply" &&
 				(reply.State != "" || reply.ChatDraft != ""),

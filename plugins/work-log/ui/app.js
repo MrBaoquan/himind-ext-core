@@ -101,11 +101,11 @@
   const BOARD_REFRESH_MS = 60000;
 
   const VIEWS = ['workbench', 'plan', 'calendar', 'report', 'matrix', 'projects', 'settings'];
-  let viewBeforeSettings = 'workbench';
+  let viewBeforeSettings = 'calendar';
   let reportFormDirty;
 
   const state = {
-    view: 'workbench',
+    view: 'calendar',
     calendar: null,
     year: 0,
     month: 0,
@@ -144,31 +144,8 @@
     projectExhibit: '',
     projectExhibitsExpanded: false,
     projectGroupBy: 'time',
-    // 当前工作台
-    board: null,
-    boardLoading: false,
-    boardRefreshing: false,
-    showProjectActivity: false,
-    todayData: null,
-    todayRequest: 0,
     itemQuery: '',
-    showDone: false,
-    showOther: false,
-    workbenchMode: 'recent',
-    workbenchModeResolved: false,
-    workEditing: null,
-    workEditingSteps: [],
-    // 计划
-    planDate: '',
-    plan: null,
-    planReview: null,
-    planLoading: false,
-    planLoadingDate: '',
-    planRequest: 0,
-    workItems: [],
     workItemCache: null,
-    workItemEditing: null,
-    planEditingBlock: null,
   };
 
   const el = (id) => document.getElementById(id);
@@ -2047,669 +2024,7 @@
     }
   }
 
-  // ---------- 当前工作台 ----------
-
-  async function loadBoard(options) {
-    const silent = !!(options && options.silent) && !!state.board;
-    if (silent && state.boardRefreshing) return;
-    state.boardRefreshing = true;
-    if (!silent) {
-      state.boardLoading = true;
-      if (state.view === 'workbench') renderWorkbench();
-    }
-    try {
-      const data = await bridgeInvoke('work-log.project.board', {});
-      state.board = data || { projects: [], summary: {}, attention: [], focus: [] };
-      if (!state.workbenchModeResolved) {
-        const currentCount = (state.board.current || []).length;
-        const plannedCount = (state.board.planned || []).length;
-        if (currentCount === 0 && plannedCount > 0) state.workbenchMode = 'planned';
-        state.workbenchModeResolved = true;
-      }
-    } catch (error) {
-      if (silent && error && error.code === 'bridge_unavailable') {
-        // 后台静默刷新失败时保留现有内容，不打断用户。
-      } else if (error && error.code === 'bridge_unavailable') {
-        state.board = { projects: [], summary: {}, attention: [], focus: [], error: 'bridge_unavailable' };
-      } else if (!silent) {
-        notify('读取当前工作台失败：' + String((error && error.message) || error), 'error');
-        state.board = { projects: [], summary: {}, attention: [], focus: [], error: String((error && error.message) || error) };
-      }
-    } finally {
-      state.boardRefreshing = false;
-      state.boardLoading = false;
-      if (state.view === 'workbench') renderWorkbench();
-    }
-  }
-
-  let boardAutoRefreshTimer = null;
-
-  function startBoardAutoRefresh() {
-    if (boardAutoRefreshTimer) {
-      clearInterval(boardAutoRefreshTimer);
-      boardAutoRefreshTimer = null;
-    }
-    boardAutoRefreshTimer = setInterval(() => {
-      if (document.hidden || window.HiMindView?.visible === false || state.view !== 'workbench') return;
-      if (state.showProjectActivity) loadBoard({ silent: true });
-      else void loadToday();
-    }, BOARD_REFRESH_MS);
-  }
-
-  function boardProjects() {
-    return (state.board && state.board.projects) || [];
-  }
-
-  function nextStepsHtml(item, limit) {
-    const steps = Array.isArray(item.next_steps) ? item.next_steps : [];
-    if (!steps.length) return '<div class="wb-empty-line">还没有下一步</div>';
-    const open = steps.filter((step) => !step.done);
-    const visible = (open.length ? open : steps).slice(0, limit || 2);
-    const remaining = Math.max(0, open.length - visible.length);
-    return (
-      '<div class="wb-steps">' +
-      visible
-        .map(
-          (step) =>
-            '<label class="wb-step' + (step.done ? ' done' : '') + '"><input type="checkbox" data-wb-step="' +
-            escapeHTML(step.id) +
-            '" data-project-id="' +
-            escapeHTML(item.id) +
-            '"' +
-            (step.done ? ' checked' : '') +
-            ' /><span>' +
-            escapeHTML(step.text) +
-            (step.due ? '<em>@' + escapeHTML(step.due) + '</em>' : '') +
-            '</span></label>',
-        )
-        .join('') +
-      (remaining > 0 ? '<span class="wb-more">还有 ' + escapeHTML(remaining) + ' 项</span>' : '') +
-      '</div>'
-    );
-  }
-
-  function relativeActivityLabel(item) {
-    const days = Number(item.days_since_activity);
-    if (!isFinite(days) || days < 0) return '暂无日志';
-    if (days === 0) return '今天';
-    if (days === 1) return '昨天';
-    if (days <= 7) return days + ' 天前';
-    return text(item.last_date);
-  }
-
-  function projectRow(item, compact) {
-    const stateValue = text(item.state, 'planned');
-    const priority = text(item.priority, 'P2');
-    const stage = text(item.stage, 'unknown');
-    const stageLabel = text(item.stage_label, '未判断');
-    const progress = Number(item.progress) || 0;
-    const inferred = text(item.progress_source) !== 'manual';
-    const done = stateValue === 'done';
-    const planned = stateValue === 'planned';
-    const running = stateValue === 'in_progress' && item.is_current === true;
-    const displayStage = done
-      ? '已完成'
-      : stateValue === 'blocked'
-        ? '受阻'
-        : stateValue === 'paused' || stateValue === 'dormant'
-          ? '搁置'
-          : stageLabel;
-    const stageClass = done
-      ? 'done'
-      : stateValue === 'blocked'
-        ? 'blocked'
-        : stateValue === 'paused' || stateValue === 'dormant'
-          ? 'dormant'
-          : stage;
-    const steps = item.next_steps || [];
-    const next = steps.find((step) => !step.done);
-    const nextText = next ? text(next.text) : '暂无下一步';
-    const stepDone = steps.filter((step) => step.done).length;
-    const stageConfidence = confidenceLabel(item.stage_confidence);
-    const progressConfidence = confidenceLabel(item.progress_confidence);
-    const stageTitle =
-      '阶段：' +
-      (done ? '已完成' : stateValue === 'blocked' ? '受阻' : stateValue === 'paused' || stateValue === 'dormant' ? '搁置' : stageLabel) +
-      (stateValue === 'blocked' && stageLabel !== '受阻' ? '（推断阶段：' + stageLabel + '）' : '') +
-      (stageConfidence ? ' · 置信度 ' + stageConfidence : '');
-    let progressTitle = '手工设置';
-    if (text(item.progress_source) === 'next_steps') {
-      progressTitle = '依据：下一步完成 ' + stepDone + '/' + steps.length;
-    } else if (text(item.progress_source) === 'stage') {
-      progressTitle = '依据：阶段判断';
-    } else if (text(item.progress_source) === 'state') {
-      progressTitle = '依据：项目已完成';
-    }
-    if (progressConfidence) progressTitle += ' · 置信度 ' + progressConfidence;
-    const warning = [];
-    if (stateValue === 'blocked') warning.push('受阻');
-    if (item.overdue) warning.push('逾期');
-    if (item.stale) warning.push(text(item.days_since_activity) + ' 天无日志');
-    const meta = [relativeActivityLabel(item)];
-    if (Number(item.minutes_7d) > 0) meta.push('本周 ' + hoursShort(item.minutes_7d) + 'h');
-    if (text(item.target_date)) meta.push('目标 ' + text(item.target_date));
-    return (
-      '<article class="wb-row' +
-      (compact ? ' compact' : '') +
-      ' state-' +
-      escapeHTML(stateValue) +
-      '"><span class="priority-bar p-' +
-      escapeHTML(priority) +
-      '"></span><div class="wb-row-main"><div class="wb-row-title">' +
-      (running ? '<span class="wb-spinner" role="status" aria-label="正在推进" title="正在推进"></span>' : '') +
-      '<button class="link-btn wb-row-name" type="button" data-wb-open="' +
-      escapeHTML(item.id) +
-      '" title="打开项目详情">' +
-      escapeHTML(item.name) +
-      '</button><span class="stage-pill stage-' +
-      escapeHTML(stageClass) +
-      '" title="' +
-      escapeHTML(stageTitle) +
-      '">' +
-      escapeHTML(displayStage) +
-      '</span><span class="priority-pill p-' +
-      escapeHTML(priority) +
-      '">' +
-      escapeHTML(priority) +
-      '</span>' +
-      (warning.length ? '<span class="wb-warn">' + escapeHTML(warning.join(' · ')) + '</span>' : '') +
-      '</div><div class="wb-row-progress"><div class="wb-progress"><i style="width:' +
-      escapeHTML(String(planned ? 0 : progress)) +
-      '%"></i></div><span class="wb-progress-label" title="' +
-      escapeHTML(progressTitle) +
-      '">' +
-      (planned ? '待开始' : done ? '100%' : (inferred ? '推断 ' : '') + escapeHTML(String(progress)) + '%') +
-      '</span></div><div class="wb-row-next"><span>下一步</span>' +
-      escapeHTML(nextText) +
-      '</div></div><div class="wb-row-side"><div class="wb-row-meta">' +
-      meta.map((value) => '<span>' + escapeHTML(value) + '</span>').join('') +
-      '</div><div class="wb-row-actions"><button class="btn subtle" type="button" data-wb-edit="' +
-      escapeHTML(item.id) +
-      '">编辑</button>' +
-      (planned
-        ? '<button class="btn subtle" type="button" data-wb-start="' + escapeHTML(item.id) + '">开始</button>'
-        : done
-          ? ''
-          : '<button class="btn subtle" type="button" data-wb-complete="' + escapeHTML(item.id) + '">完成</button>') +
-      '</div></div></article>'
-    );
-  }
-
-  let todayRead;
-  function loadToday() {
-    const date = today();
-    if (todayRead?.date === date) return todayRead.promise;
-    const promise = readToday(date).finally(() => {
-      if (todayRead?.promise === promise) todayRead = null;
-    });
-    todayRead = { date, promise };
-    return promise;
-  }
-
-  async function readToday(date) {
-    const request = ++state.todayRequest;
-    if (state.todayData?.date !== date) state.todayData = null;
-    renderToday();
-    const results = await Promise.allSettled([
-      readItems(true),
-      bridgeInvoke('work-log.plan.get', { date }),
-      feedback.readFeedback(true),
-    ]);
-    if (request !== state.todayRequest) return;
-    const value = index => results[index].status === 'fulfilled' ? results[index].value : null;
-    const planResult = value(1);
-    const feedbackResult = value(2);
-    state.todayData = {
-      date, items: value(0),
-      plan: planResult ? planResult.plan || {} : null,
-      feedback: feedbackResult ? feedbackResult.feedback || [] : null,
-    };
-    if (state.view === 'workbench') renderToday();
-  }
-
-  function renderToday() {
-    const date = today();
-    el('today-date').textContent = planDateLabel(date);
-    const data = state.todayData;
-    const itemPanel = el('today-items');
-    const contextPanel = el('today-context');
-    if (!data) {
-      itemPanel.innerHTML = contextPanel.innerHTML = '<p class="todo-empty">正在读取…</p>';
-      return;
-    }
-    const { items, plan, feedback: messages } = data;
-    const blocks = (plan?.blocks || []).slice().sort((a, b) => a.start.localeCompare(b.start));
-    const timed = new Set(blocks.filter(block => !['skipped', 'moved'].includes(block.status)).map(block => block.work_item_id));
-    const query = text(state.query).toLowerCase();
-    const due = candidate => candidate && candidate <= date;
-    const open = (items || []).filter(item => !['done', 'cancelled'].includes(item.status));
-    const visible = item => !query || [item.title, item.project, item.waiting_on].some(value => text(value).toLowerCase().includes(query));
-    const mine = sortWorkItems(open.filter(item => itemStatusFilter(item) === 'open' && visible(item) &&
-      (due(item.scheduled_for) || due(item.due_date) || timed.has(item.id))), 'source-desc');
-    const waiting = sortWorkItems(open.filter(item => itemStatusFilter(item) === 'waiting' && due(item.follow_up_date) && visible(item)), 'source-desc');
-    const row = item => {
-      const when = [];
-      if (item.scheduled_for) when.push('计划处理 ' + item.scheduled_for);
-      if (item.due_date) when.push('截止 ' + item.due_date);
-      if (item.follow_up_date) when.push('跟进 ' + item.follow_up_date);
-      const meta = [item.project, item.waiting_for, ...when, timed.has(item.id) ? '已安排时段' : ''].filter(Boolean);
-      return '<button class="todo-row" type="button" data-today-item="' + escapeHTML(item.id) +
-        '"><span class="todo-row-text"><strong>' + escapeHTML(item.title) + '</strong><small>' +
-        escapeHTML(meta.join(' · ')) + '</small>' + itemTimeMarkup(item) + '</span><span class="today-status">' +
-        escapeHTML(WORK_ITEM_STATUS_LABELS[item.status] || item.status) + '</span></button>';
-    };
-    itemPanel.innerHTML = items === null ? '<p class="todo-empty">工作项读取失败，请刷新重试。</p>' :
-      '<section><h3>我来做</h3>' + (mine.length ? mine.map(row).join('') : '<p class="todo-empty">没有符合条件的当日事项。</p>') +
-      '</section><section><h3>到期跟进</h3>' + (waiting.length ? waiting.map(row).join('') : '<p class="todo-empty">没有到期跟进。</p>') + '</section>';
-    const pending = (messages || []).filter(window.workLogInboxNeedsReview).length;
-    const replies = (messages || []).filter(window.workLogInboxNeedsReply).length;
-    const timeRows = blocks.map(block => {
-      const caption = '<strong>' + escapeHTML(block.title) + '</strong><small>' +
-        escapeHTML(block.start + '–' + block.end + ' · ' + (PLAN_BLOCK_STATUS_LABELS[block.status] || block.status)) + '</small>';
-      const attrs = block.work_item_id && (items || []).some(item => item.id === block.work_item_id)
-        ? 'data-today-item="' + escapeHTML(block.work_item_id) + '"' : 'data-today-schedule';
-      return '<button class="todo-row" type="button" ' + attrs + '><span class="todo-row-text">' + caption + '</span></button>';
-    });
-    contextPanel.innerHTML = '<section><h3>钉钉反馈</h3>' + (messages === null
-      ? '<p class="todo-empty">消息状态读取失败，请刷新重试。</p>'
-      : '<div class="today-inbox-links"><button class="btn" type="button" data-today-inbox="pending">待整理 ' + pending +
-        '</button><button class="btn" type="button" data-today-inbox="replies">审阅回复 ' + replies + '</button></div>') +
-      '</section>' + (blocks.length ? '<section><details class="today-times"><summary>今日时间块 · ' + blocks.length +
-        '</summary>' + timeRows.join('') + '<button class="btn subtle" type="button" data-today-schedule>查看时间安排</button></details></section>' : '');
-  }
-
-  function renderWorkbench() {
-    const current = el('wb-current');
-    const done = el('wb-done');
-    const doneWrap = el('wb-done-wrap');
-    const summary = el('wb-summary');
-    const attention = el('wb-attention');
-    if (!current || !done || !doneWrap || !summary || !attention) return;
-    if (state.boardLoading && !state.board) {
-      current.innerHTML = skeleton();
-      done.innerHTML = '';
-      return;
-    }
-    const board = state.board || { projects: [], summary: {}, attention: [] };
-    if (board.error === 'bridge_unavailable') {
-      current.innerHTML = emptyBlock('请从 HiMind Agent 打开本视图', ['当前工作台需要宿主桥接才能读取项目和日志。']);
-      done.innerHTML = '';
-      summary.innerHTML = '';
-      attention.innerHTML = '';
-      return;
-    }
-    const recentDays = Number(board.recent_days) || 14;
-    const subtitle = el('wb-subtitle');
-    if (subtitle) subtitle.textContent = '最近 ' + recentDays + ' 天有推进的项目 · 每 ' + (BOARD_REFRESH_MS / 1000) + ' 秒自动刷新';
-    const query = text(state.query).toLowerCase();
-    const all = boardProjects().filter(
-      (item) =>
-        !query ||
-        text(item.name).toLowerCase().indexOf(query) >= 0 ||
-        text(item.description).toLowerCase().indexOf(query) >= 0,
-    );
-    const matchesQuery = (item) =>
-      !query ||
-      text(item.name).toLowerCase().indexOf(query) >= 0 ||
-      text(item.description).toLowerCase().indexOf(query) >= 0;
-    const currentItems = (board.current || all.filter((item) => item.is_current === true)).filter(matchesQuery);
-    const plannedItems = (board.planned || all.filter((item) => item.activity_bucket === 'planned')).filter(matchesQuery);
-    const doneItems = (board.done || all.filter((item) => item.is_done_recent === true)).filter(matchesQuery);
-    const mode = state.workbenchMode === 'planned' ? 'planned' : 'recent';
-    const listItems = mode === 'planned' ? plannedItems : currentItems;
-    const sm = board.summary || {};
-    summary.innerHTML =
-      '<strong>' + escapeHTML(sm.current || currentItems.length) + ' 个正在推进</strong>' +
-      (plannedItems.length > 0 ? '<span>' + escapeHTML(plannedItems.length) + ' 个待开始</span>' : '') +
-      '<span>本周 ' + escapeHTML(hoursShort(sm.minutes_this_week || 0) || '0') + 'h</span>' +
-      (Number(sm.blocked_current || 0) > 0 ? '<span class="wb-warn">' + escapeHTML(sm.blocked_current) + ' 个受阻</span>' : '');
-    const rows = Array.isArray(board.attention) ? board.attention : [];
-    attention.innerHTML = rows.length
-      ? '<div class="wb-attention-line"><strong>需要关注</strong>' +
-        rows
-          .map((row) => {
-            const reasons = (row.reasons || []).map((reason) => {
-              if (reason === 'blocked') return '受阻';
-              if (reason === 'stale') return text(row.days) + ' 天无日志';
-              if (reason === 'overdue') return '已逾期';
-              return reason;
-            });
-            return (
-              '<button class="link-btn" type="button" data-wb-open="' +
-              escapeHTML(row.project_id) +
-              '">' +
-              escapeHTML(row.name) +
-              ' · ' +
-              escapeHTML(reasons.join(' · ')) +
-              '</button>'
-            );
-          })
-          .join('') +
-        '</div>'
-      : '';
-    current.innerHTML = listItems.length
-      ? listItems.map((item) => projectRow(item, false)).join('')
-      : mode === 'planned'
-        ? emptyBlock('还没有待开始的项目', [
-            '在项目编辑里把状态设为「待开始」，或从历史项目中选择一个重新开始。',
-          ])
-        : emptyBlock('最近 ' + recentDays + ' 天没有推进中的项目', [
-            '记录一条工作日志后，对应项目会自动进入这里。',
-            '可以切换到「待开始」查看计划中的项目。',
-          ]);
-    done.innerHTML = doneItems.length ? doneItems.map((item) => projectRow(item, true)).join('') : '';
-    doneWrap.hidden = doneItems.length === 0;
-    const doneCount = el('wb-done-count');
-    if (doneCount) doneCount.textContent = doneItems.length ? '（' + doneItems.length + '）' : '';
-    if (el('wb-list-title')) el('wb-list-title').textContent = mode === 'planned' ? '待开始' : '最近活动';
-    if (el('wb-current-note')) {
-      el('wb-current-note').textContent =
-        mode === 'planned' ? '已计划但尚未开始' : '最近 ' + recentDays + ' 天有推进';
-    }
-    if (el('wb-recent-count')) el('wb-recent-count').textContent = String(currentItems.length);
-    if (el('wb-planned-count')) el('wb-planned-count').textContent = String(plannedItems.length);
-    document.querySelectorAll('#wb-modes [data-wb-mode]').forEach((button) => {
-      const on = button.getAttribute('data-wb-mode') === mode;
-      button.classList.toggle('active', on);
-      button.setAttribute('aria-pressed', on ? 'true' : 'false');
-    });
-    if (el('wb-all-projects')) {
-      const total = (board.projects || []).length;
-      el('wb-all-projects').textContent = total > 0 ? '查看全部项目（' + total + '）' : '查看全部项目';
-    }
-    bindWorkbench();
-  }
-  function bindWorkbench() {
-    const node = el('workbench-view');
-    if (!node) return;
-
-    node.querySelectorAll('#wb-modes [data-wb-mode]').forEach((button) => {
-      button.addEventListener('click', () => {
-        state.workbenchMode = button.getAttribute('data-wb-mode') === 'planned' ? 'planned' : 'recent';
-        state.workbenchModeResolved = true;
-        renderWorkbench();
-      });
-    });
-    node.querySelectorAll('[data-wb-start]').forEach((button) => {
-      button.addEventListener('click', () =>
-        updateProjectWork(button.getAttribute('data-wb-start'), { state: 'in_progress' }),
-      );
-    });
-    node.querySelectorAll('[data-wb-step]').forEach((checkbox) => {
-      checkbox.addEventListener('change', () => {
-        const projectID = checkbox.getAttribute('data-project-id');
-        const stepID = checkbox.getAttribute('data-wb-step');
-        const item = boardProjects().find((p) => text(p.id) === projectID);
-        if (!item) return;
-        const steps = (item.next_steps || []).map((step) => {
-          if (text(step.id) !== stepID) return step;
-          return Object.assign({}, step, { done: checkbox.checked });
-        });
-        updateProjectWork(projectID, { next_steps: steps });
-      });
-    });
-    node.querySelectorAll('[data-wb-edit]').forEach((button) => {
-      button.addEventListener('click', () => {
-        const item = boardProjects().find((p) => text(p.id) === button.getAttribute('data-wb-edit'));
-        if (item) openWorkModal(item, false);
-      });
-    });
-    node.querySelectorAll('[data-wb-complete]').forEach((button) => {
-      button.addEventListener('click', () => {
-        const item = boardProjects().find((p) => text(p.id) === button.getAttribute('data-wb-complete'));
-        if (item) openWorkModal(item, true);
-      });
-    });
-    node.querySelectorAll('[data-wb-open]').forEach((button) => {
-      button.addEventListener('click', () => openProjectFromBoard(button.getAttribute('data-wb-open')));
-    });
-  }
-
-  async function updateProjectWork(projectID, patch) {
-    try {
-      await bridgeInvoke('work-log.project.work.update', { project_id: projectID, patch: patch });
-      if (patch.state === 'in_progress' && state.workbenchMode === 'planned') {
-        state.workbenchMode = 'recent';
-        state.workbenchModeResolved = true;
-      }
-      notify('项目状态已更新。');
-      await loadBoard();
-      loadProjects().catch(() => {});
-      if (state.view === 'projects' && state.activeProject) {
-        loadProjects()
-          .then(() => selectProject(state.activeProject))
-          .catch(() => {});
-      }
-    } catch (error) {
-      notify('更新项目状态失败：' + String((error && error.message) || error), 'error');
-      await loadBoard();
-    }
-  }
-
-  function openProjectFromBoard(name) {
-    state.activeProject = text(name);
-    switchView('projects');
-    loadProjects()
-      .then(() => selectProject(state.activeProject))
-      .catch((error) => notify('读取项目失败：' + String((error && error.message) || error), 'error'));
-  }
-
-  function formatNextStepsText(steps) {
-    return (steps || [])
-      .map((step) => (step.done ? '[x] ' : '[ ] ') + text(step.text) + (step.due ? ' @' + step.due : ''))
-      .join('\n');
-  }
-
-  function parseNextStepsText(raw, existing) {
-    const byText = {};
-    (existing || []).forEach((step) => {
-      byText[text(step.text)] = step;
-    });
-    return text(raw)
-      .split(/\r?\n/)
-      .map((line) => line.trim())
-      .filter(Boolean)
-      .map((line) => {
-        let done = false;
-        let body = line;
-        const checked = line.match(/^\[(x|X| )?\]\s*(.*)$/);
-        if (checked) {
-          done = text(checked[1]).toLowerCase() === 'x';
-          body = checked[2];
-        }
-        let due = '';
-        const dueMatch = body.match(/\s*@(\d{4}-\d{2}-\d{2})\s*$/);
-        if (dueMatch) {
-          due = dueMatch[1];
-          body = body.slice(0, dueMatch.index).trim();
-        }
-        const old = byText[body];
-        return {
-          id: old ? text(old.id) : '',
-          text: body,
-          done: done,
-          due: due || (old ? text(old.due) : ''),
-          source: old ? text(old.source, 'manual') : 'manual',
-          created_at: old ? text(old.created_at) : '',
-          completed_at: done ? (old ? text(old.completed_at) : '') : '',
-        };
-      })
-      .filter((step) => step.text);
-  }
-
-  function normalizeStepDraft(step) {
-    return {
-      id: text(step.id),
-      text: text(step.text),
-      done: !!step.done,
-      due: text(step.due),
-      source: text(step.source, 'manual'),
-      created_at: text(step.created_at),
-      completed_at: text(step.completed_at),
-    };
-  }
-
-  function parseStepInput(raw) {
-    let value = text(raw);
-    if (!value) return null;
-    let due = '';
-    const match = value.match(/\s*@(\d{4}-\d{2}-\d{2})\s*$/);
-    if (match) {
-      due = match[1];
-      value = value.slice(0, match.index).trim();
-    }
-    if (!value) return null;
-    return { id: '', text: value, done: false, due: due, source: 'manual', created_at: '', completed_at: '' };
-  }
-
-  function renderWorkSteps() {
-    const list = el('w-next-list');
-    if (!list) return;
-    const steps = state.workEditingSteps || [];
-    if (!steps.length) {
-      list.innerHTML = '<div class="wb-empty-line">还没有下一步</div>';
-      return;
-    }
-    list.innerHTML = steps
-      .map(
-        (step, index) =>
-          '<div class="wb-next-row"><label class="wb-step' +
-          (step.done ? ' done' : '') +
-          '"><input type="checkbox" data-w-next-toggle="' +
-          index +
-          '"' +
-          (step.done ? ' checked' : '') +
-          ' /><span>' +
-          escapeHTML(step.text) +
-          (step.due ? '<em>@' + escapeHTML(step.due) + '</em>' : '') +
-          '</span></label><button class="link-btn wb-next-remove" type="button" data-w-next-remove="' +
-          index +
-          '" aria-label="删除下一步">×</button></div>',
-      )
-      .join('');
-  }
-
-  function updateCompleteBox() {
-    const box = el('w-complete-box');
-    if (!box) return;
-    box.hidden = el('w-state').value !== 'done';
-  }
-
-  function addWorkStep() {
-    const input = el('w-next-input');
-    if (!input) return;
-    const step = parseStepInput(input.value);
-    if (!step) return;
-    state.workEditingSteps = (state.workEditingSteps || []).concat([step]);
-    input.value = '';
-    renderWorkSteps();
-    input.focus();
-  }
-
-  function openWorkModal(item, complete) {
-    if (!item) return;
-    state.workEditing = { item: item, complete: !!complete };
-    state.workEditingSteps = (item.next_steps || []).map(normalizeStepDraft);
-    el('w-project-id').value = text(item.id);
-    el('w-project-name').value = text(item.name);
-    el('w-state').value = complete ? 'done' : text(item.state, 'planned');
-    el('w-priority').value = text(item.priority, 'P2');
-    el('w-progress').value = Number(item.manual_progress) || 0;
-    el('w-target').value = text(item.target_date);
-    el('w-goal').value = text(item.goal);
-    el('w-blockers').value = (item.blockers || []).join('\n');
-    el('w-completion').value = text(item.completion_summary);
-    el('w-write-log').checked = true;
-    el('w-next-input').value = '';
-    renderWorkSteps();
-    updateCompleteBox();
-    el('w-more').open = false;
-    el('work-title').textContent = complete ? '标记项目完成' : '更新项目';
-    el('work-hint').textContent = complete
-      ? '完成时间记为今天；可同时写一条完成日志。'
-      : '先改状态、优先级或下一步；其他设置收在下面。';
-    el('work-backdrop').hidden = false;
-    setTimeout(() => (complete ? el('w-completion').focus() : el('w-next-input').focus()), 30);
-  }
-
-  function closeWorkModal() {
-    el('work-backdrop').hidden = true;
-    state.workEditing = null;
-    state.workEditingSteps = [];
-  }
-
-  async function submitWorkForm(event) {
-    event.preventDefault();
-    if (!state.workEditing) return;
-    const item = state.workEditing.item;
-    const patch = {
-      state: el('w-state').value,
-      priority: el('w-priority').value,
-      progress: Number(el('w-progress').value) || 0,
-      goal: el('w-goal').value,
-      target_date: el('w-target').value,
-      next_steps: (state.workEditingSteps || [])
-        .filter((step) => text(step.text))
-        .map((step) => ({
-          id: text(step.id),
-          text: text(step.text),
-          done: !!step.done,
-          due: text(step.due),
-          source: text(step.source, 'manual'),
-          created_at: text(step.created_at),
-          completed_at: step.done ? text(step.completed_at) : '',
-        })),
-      blockers: text(el('w-blockers').value)
-        .split(/\r?\n/)
-        .map((line) => line.trim())
-        .filter(Boolean),
-      completion_summary: el('w-completion').value,
-    };
-    try {
-      await bridgeInvoke('work-log.project.work.update', { project_id: item.id, patch: patch });
-      if (patch.state === 'done' && el('w-write-log').checked) {
-        const summary = text(patch.completion_summary, '项目已完成');
-        await bridgeInvoke('work-log.entry.upsert', {
-          date: today(),
-          entry: {
-            source: 'manual',
-            project: text(item.name),
-            category: '开发',
-            title: '完成项目：' + text(item.name),
-            summary: summary,
-            outcomes: patch.goal ? [patch.goal] : [],
-            next: [],
-            minutes: 0,
-            minutes_source: 'manual',
-          },
-        });
-      }
-      closeWorkModal();
-      notify(patch.state === 'done' ? '项目已标记完成。' : '项目工作状态已保存。');
-      await loadBoard();
-      await loadProjects();
-      if (state.view === 'projects' && state.activeProject) {
-        await selectProject(state.activeProject);
-      }
-    } catch (error) {
-      notify('保存项目状态失败：' + String((error && error.message) || error), 'error');
-    }
-  }
-
-  // ---------- 计划 ----------
-
-  function planDateLabel(date) {
-    const d = parseDate(date);
-    if (!d) return text(date);
-    const weekdays = ['日', '一', '二', '三', '四', '五', '六'];
-    return date + ' 周' + weekdays[d.getDay()];
-  }
-
-  function ensurePlanDate() {
-    if (!state.planDate) state.planDate = today();
-    return state.planDate;
-  }
-
+  // Earlier local work items remain available for reference only.
   let itemRead;
   function readItems(refresh = false, afterWrite = false) {
     if (afterWrite) itemRead = null;
@@ -2717,8 +2032,8 @@
     if (!refresh && state.workItemCache) return Promise.resolve(state.workItemCache);
     const request = bridgeInvoke('work-log.item.list', { include_done: true }).then(result => {
       if (itemRead !== request) return itemRead || state.workItemCache || [];
-      state.workItemCache = result?.items || [];
-      if (state.todayData) state.todayData.items = state.workItemCache;
+      if (!Array.isArray(result?.items)) throw new Error('历史记录不可用，请刷新重试。');
+      state.workItemCache = result.items;
       if (state.view === 'plan') renderPlanItems();
       return state.workItemCache;
     }).finally(() => {
@@ -2726,207 +2041,6 @@
     });
     itemRead = request;
     return request;
-  }
-
-  async function loadPlan(date) {
-    state.planDate = date || ensurePlanDate();
-    const request = ++state.planRequest;
-    state.planLoading = true;
-    state.planLoadingDate = state.planDate;
-    if (state.view === 'plan') renderPlan();
-    try {
-      const [planResult, reviewResult] = await Promise.all([
-        bridgeInvoke('work-log.plan.get', { date: state.planDate }),
-        bridgeInvoke('work-log.plan.review', { date: state.planDate }),
-        readItems(),
-      ]);
-      if (request !== state.planRequest) return;
-      state.plan = (planResult && planResult.plan) || null;
-      state.planReview = (reviewResult && reviewResult.review) || null;
-    } catch (error) {
-      if (request !== state.planRequest) return;
-      if (error && error.code === 'bridge_unavailable') {
-        state.plan = null;
-        state.planReview = null;
-      } else {
-        notify('读取计划失败：' + String((error && error.message) || error), 'error');
-        state.plan = null;
-        state.planReview = null;
-      }
-    } finally {
-      if (request === state.planRequest) {
-        state.planLoading = false;
-        if (state.view === 'plan') renderPlan();
-      }
-    }
-  }
-
-  function showSchedule(refresh) {
-    const date = ensurePlanDate();
-    if (refresh || ((!state.planLoading || state.planLoadingDate !== date) &&
-        (state.plan?.date !== date || !state.planReview))) return loadPlan(date);
-    renderPlan();
-  }
-
-  function planCapacityHtml(plan) {
-    const cap = (plan && plan.capacity) || {};
-    const work = Number(cap.work_minutes) || 0;
-    const meeting = Number(cap.meeting_minutes) || 0;
-    const brk = Number(cap.break_minutes) || 0;
-    const buffer = Number(cap.buffer_minutes) || 0;
-    const committed = Number(cap.committed_minutes) || 0;
-    const available = Number(cap.available_minutes) || 0;
-    const remaining = Number(cap.remaining_minutes) || 0;
-    const pct = available > 0 ? Math.min(100, Math.round((committed / available) * 100)) : 0;
-    return (
-      '<div class="plan-capacity-main"><div class="plan-capacity-labels"><strong>已排 ' +
-      escapeHTML(hoursShort(committed) || '0') +
-      'h / 可用 ' +
-      escapeHTML(hoursShort(available) || '0') +
-      'h</strong><span class="' +
-      (remaining < 0 ? 'wb-warn' : 'meta') +
-      '">' +
-      (remaining < 0 ? '超出 ' + escapeHTML(hoursShort(-remaining)) + 'h' : '剩余 ' + escapeHTML(hoursShort(remaining) || '0') + 'h') +
-      '</span></div><div class="plan-capacity-bar"><i style="width:' +
-      pct +
-      '%"></i></div><div class="plan-capacity-chips"><span>工作 ' +
-      escapeHTML(hoursShort(work) || '0') +
-      'h</span><span>会议 ' +
-      escapeHTML(hoursShort(meeting) || '0') +
-      'h</span><span>休息 ' +
-      escapeHTML(hoursShort(brk) || '0') +
-      'h</span><span>缓冲 ' +
-      escapeHTML(hoursShort(buffer) || '0') +
-      'h</span></div></div>'
-    );
-  }
-
-  function renderPlan() {
-    const node = el('plan-blocks');
-    const backlog = el('plan-backlog-list');
-    const capacity = el('plan-capacity');
-    if (!node || !backlog || !capacity) return;
-    const date = ensurePlanDate();
-    if (el('plan-date')) el('plan-date').value = date;
-    if (el('plan-title')) el('plan-title').textContent = planDateLabel(date);
-    const isToday = date === today();
-    if (el('plan-auto')) {
-      el('plan-auto').hidden = !isToday;
-      el('plan-auto').title = isToday ? '按当前项目和待开始工作项生成今日计划' : '一键智能排期仅支持今天';
-    }
-    if (state.planLoading) {
-      node.innerHTML = skeleton();
-    } else if (!state.plan) {
-      node.innerHTML = emptyBlock('暂时读不到计划', ['请确认从 HiMind Agent 打开本视图，或先保存一次计划。']);
-    }
-    renderPlanItems();
-    if (state.planLoading || !state.plan) {
-      capacity.innerHTML = '';
-      return;
-    }
-    const plan = state.plan;
-    const cap = plan.capacity || {};
-    const review = state.planReview || null;
-    const reviewDone = !!(review && review.finalized);
-    if (el('plan-badges')) {
-      el('plan-badges').innerHTML =
-        '<span class="badge">' + (plan.revision > 0 ? '第 ' + escapeHTML(plan.revision) + ' 版' : '草稿') + '</span>' +
-        '<span class="badge">' + escapeHTML((plan.blocks || []).length) + ' 个时间块</span>' +
-        (reviewDone
-          ? '<span class="badge" title="实际 ' + escapeHTML(review.actual_minutes) + ' / 计划 ' + escapeHTML(review.planned_minutes) + ' 分钟">实际完成 ' + escapeHTML(review.completion_percent) + '%</span>'
-          : '<span class="badge">待到当日结束</span>');
-    }
-    capacity.innerHTML =
-      planCapacityHtml(plan) +
-      '<p class="meta plan-review-note">' +
-      (reviewDone
-        ? '实际完成 ' + escapeHTML(review.completion_percent) + '% · 依据当日日志'
-        : '实际完成以当日结束后的日志为准') +
-      '</p>';
-    const blocks = (plan.blocks || []).slice().sort((a, b) => text(a.start).localeCompare(text(b.start)));
-    const reviewByID = {};
-    ((review && review.blocks) || []).forEach((item) => {
-      reviewByID[text(item.id)] = item;
-    });
-    const actualLabel = (status) => {
-      if (status === 'done') return '实际完成';
-      if (status === 'partial') return '部分完成';
-      if (status === 'skipped') return '未完成';
-      return '待结算';
-    };
-    node.innerHTML = blocks.length
-      ? blocks
-          .map((block) => {
-            const title = text(block.title) || PLAN_BLOCK_KIND_LABELS[block.kind] || block.kind;
-            const duration = blockMinutes(block);
-            const workItem = (state.workItemCache || []).find((item) => text(item.id) === text(block.work_item_id));
-            const reviewBlock = reviewByID[text(block.id)];
-            const actualHtml =
-              reviewDone && reviewBlock && (block.kind === 'focus' || block.kind === 'admin')
-                ? '<span class="plan-actual status-' +
-                  escapeHTML(reviewBlock.status) +
-                  '" title="' +
-                  escapeHTML(reviewBlock.evidence || '') +
-                  '">' +
-                  escapeHTML(actualLabel(reviewBlock.status)) +
-                  '</span>'
-                : '';
-            return (
-              '<article class="plan-block kind-' +
-              escapeHTML(block.kind) +
-              ' status-' +
-              escapeHTML(block.status) +
-              '" data-block-id="' +
-              escapeHTML(block.id) +
-              '"><div class="plan-block-time"><strong>' +
-              escapeHTML(block.start) +
-              '</strong><span>' +
-              escapeHTML(block.end) +
-              '</span></div><div class="plan-block-body"><div class="plan-block-title">' +
-              escapeHTML(title) +
-              (block.locked ? '<span class="lock-badge">锁定</span>' : '') +
-              '</div><div class="plan-block-meta">' +
-              escapeHTML(PLAN_BLOCK_KIND_LABELS[block.kind] || block.kind) +
-              (duration ? ' · ' + escapeHTML(hoursShort(duration)) + 'h' : '') +
-              (workItem ? ' · ' + escapeHTML(workItem.project) : '') +
-              ' · ' +
-              escapeHTML(PLAN_BLOCK_STATUS_LABELS[block.status] || block.status) +
-              actualHtml +
-              '</div></div><div class="plan-block-actions"><button class="btn subtle" type="button" data-plan-block-edit="' +
-              escapeHTML(block.id) +
-              '">编辑</button><button class="btn subtle" type="button" data-plan-block-delete="' +
-              escapeHTML(block.id) +
-              '">删除</button></div></article>'
-            );
-          })
-          .join('')
-      : '<div class="empty"><strong>今天还没有时间块</strong><ul><li>从左侧工作项点「排入」，或点右上角「添加时间块」。</li></ul></div>';
-    bindPlan();
-  }
-
-  function blockMinutes(block) {
-    const start = text(block.start).split(':').map(Number);
-    const end = text(block.end).split(':').map(Number);
-    if (start.length !== 2 || end.length !== 2 || start.some(isNaN) || end.some(isNaN)) return 0;
-    return end[0] * 60 + end[1] - (start[0] * 60 + start[1]);
-  }
-
-  function bindPlan() {
-    const node = el('plan-view');
-    if (!node) return;
-    node.querySelectorAll('[data-plan-block-done]').forEach((button) => {
-      button.addEventListener('click', () => togglePlanBlockDone(button.getAttribute('data-plan-block-done')));
-    });
-    node.querySelectorAll('[data-plan-block-edit]').forEach((button) => {
-      button.addEventListener('click', () => {
-        const id = button.getAttribute('data-plan-block-edit');
-        const block = (state.plan.blocks || []).find((x) => text(x.id) === id);
-        if (block) openBlockModal(block, null);
-      });
-    });
-    node.querySelectorAll('[data-plan-block-delete]').forEach((button) => {
-      button.addEventListener('click', () => deletePlanBlock(button.getAttribute('data-plan-block-delete')));
-    });
   }
 
   function itemStatusFilter(item) {
@@ -2987,10 +2101,9 @@
     const filter = el('plan-item-filter').value;
     const order = el('plan-item-sort').value;
     const items = sortWorkItems((state.workItemCache || []).filter(item =>
-      (filter === 'all' || filter === itemStatusFilter(item)) && itemMatchesSearch(item, query)), order);
+      feedback.visible(item) && (filter === 'all' || filter === itemStatusFilter(item)) && itemMatchesSearch(item, query)), order);
     const list = el('plan-backlog-list');
     const previousScroll = list.scrollTop;
-    el('plan-backlog-count').textContent = items.length ? items.length + ' 项' : '';
     list.innerHTML = items.length
       ? items.map(item => {
           const priority = item.priority || 'P2';
@@ -3007,208 +2120,10 @@
             '</span><span class="work-item-row-status"><span class="priority-pill p-' + escapeHTML(priority) + '">' +
             escapeHTML(priority) + '</span><small>' + escapeHTML(WORK_ITEM_STATUS_LABELS[item.status] || item.status) + '</small></span></button>';
         }).join('')
-      : '<p class="todo-empty">' + (state.planLoading ? '正在读取工作项…' : query ? '没有匹配的工作项' :
+      : '<p class="todo-empty">' + (!state.workItemCache ? '正在读取工作项…' : state.workItemCache.some(item => !feedback.visible(item)) ? '有来源未核对，已隐藏相关记录。' : query ? '没有匹配的工作项' :
         filter === 'waiting' ? '暂无受阻的工作项' : filter === 'closed' ? '暂无已结束的工作项' : '暂无工作项') + '</p>';
     list.scrollTop = previousScroll;
   }
-
-  async function autoPlanNow() {
-    const button = el('plan-auto');
-    if (button) button.disabled = true;
-    try {
-      const result = await bridgeInvoke('work-log.plan.auto', { date: ensurePlanDate() });
-      const scheduled = Number(result && result.scheduled_minutes) || 0;
-      const unscheduled = Number(result && result.unscheduled_minutes) || 0;
-      await loadPlan(state.planDate);
-      notify(
-        '智能排期完成：已排 ' +
-          (hoursShort(scheduled) || '0') +
-          'h' +
-          (unscheduled > 0 ? '，还有 ' + (hoursShort(unscheduled) || '0') + 'h 未排入' : '') +
-          '。',
-      );
-    } catch (error) {
-      notify('智能排期失败：' + String((error && error.message) || error), 'error');
-    } finally {
-      if (button) button.disabled = false;
-    }
-  }
-  async function savePlan() {
-    if (!state.plan) return;
-    try {
-      const result = await bridgeInvoke('work-log.plan.save', { plan: state.plan });
-      state.plan = (result && result.plan) || state.plan;
-      notify('计划已保存。');
-      renderPlan();
-    } catch (error) {
-      notify('保存计划失败：' + String((error && error.message) || error), 'error');
-    }
-  }
-
-  function togglePlanBlockDone(id) {
-    if (!state.plan) return;
-    state.plan.blocks = (state.plan.blocks || []).map((block) =>
-      text(block.id) === id ? Object.assign({}, block, { status: block.status === 'done' ? 'planned' : 'done' }) : block,
-    );
-    savePlan();
-  }
-
-  function deletePlanBlock(id) {
-    if (!state.plan) return;
-    state.plan.blocks = (state.plan.blocks || []).filter((block) => text(block.id) !== id);
-    savePlan();
-  }
-
-  function planDateShift(days) {
-    const d = parseDate(ensurePlanDate()) || new Date();
-    d.setDate(d.getDate() + days);
-    loadPlan(formatDate(d));
-  }
-
-  function syncItemWaitingFields() {
-    const waiting = el('i-status').value === 'blocked';
-    el('i-waiting').hidden = !waiting;
-    el('i-waiting').disabled = !waiting;
-    el('i-waiting-for').required = waiting;
-  }
-
-  function openItemModal(item) {
-    const pickerArea = el('i-project');
-    const registered = state.projects.find(project => project.name === item?.project);
-    pickerArea.innerHTML = projectPicker.markup(item?.project_id || registered?.id, undefined, item?.project);
-    state.workItemEditing = item || null;
-    el('i-id').value = item ? text(item.id) : '';
-    el('i-title').value = item ? text(item.title) : '';
-    el('i-feature').value = item ? text(item.feature) : '';
-    el('i-priority').value = item ? text(item.priority, 'P2') : 'P2';
-    el('i-status').value = item?.status === 'waiting' ? 'blocked' : text(item?.status, 'todo');
-    el('i-waiting-on').value = text(item?.waiting_on);
-    el('i-waiting-for').value = text(item?.waiting_for);
-    el('i-follow-up-date').value = text(item?.follow_up_date);
-    el('i-resume-condition').value = text(item?.resume_condition);
-    syncItemWaitingFields();
-    el('i-estimate').value = item ? Number(item.estimate_minutes) || 0 : 60;
-    el('i-remaining').value = item ? Number(item.remaining_minutes) || 0 : 60;
-    el('i-due').value = item ? text(item.due_date) : '';
-    el('i-notes').value = item ? text(item.notes) : '';
-    el('i-missing-field').hidden = !item;
-    el('i-missing').value = (item?.feedback_missing || []).join('\n');
-    el('item-title').textContent = item ? '编辑工作项' : '新增工作项';
-    el('item-backdrop').hidden = false;
-    void projectPicker.load(pickerArea.firstElementChild);
-    el('i-title').focus();
-  }
-
-  function closeItemModal() {
-    el('item-backdrop').hidden = true;
-    state.workItemEditing = null;
-  }
-
-  async function submitItemForm(event) {
-    event.preventDefault();
-    const project = el('i-project').querySelector('select').value;
-    const payload = {
-      project_id: project,
-      title: el('i-title').value,
-      feature: el('i-feature').value,
-      priority: el('i-priority').value,
-      status: el('i-status').value,
-      estimate_minutes: Number(el('i-estimate').value) || 0,
-      remaining_minutes: Number(el('i-remaining').value) || 0,
-      due_date: el('i-due').value,
-      notes: el('i-notes').value,
-    };
-    if (payload.status === 'blocked') {
-      payload.waiting_on = el('i-waiting-on').value;
-      payload.waiting_for = el('i-waiting-for').value;
-      payload.follow_up_date = el('i-follow-up-date').value;
-      payload.resume_condition = el('i-resume-condition').value;
-    }
-    try {
-      if (state.workItemEditing) {
-        const missing = el('i-missing').value;
-        if (missing !== (state.workItemEditing.feedback_missing || []).join('\n')) {
-          payload.feedback_missing = missing.split('\n').map(line => line.trim()).filter(Boolean);
-        }
-        await bridgeInvoke('work-log.item.update', {
-          work_item_id: state.workItemEditing.id,
-          patch: payload,
-        });
-      } else {
-        await bridgeInvoke('work-log.item.upsert', { work_item: payload });
-      }
-      closeItemModal();
-      notify('工作项已保存。');
-      await readItems(true, true);
-      if (state.view === 'plan') void feedback.load(undefined, undefined, true);
-      if (state.view === 'workbench') renderToday();
-    } catch (error) {
-      notify('保存工作项失败：' + String((error && error.message) || error), 'error');
-    }
-  }
-
-  function openBlockModal(block, item) {
-    state.planEditingBlock = block || null;
-    const select = el('b-item');
-    if (select) {
-      select.innerHTML =
-        '<option value="">不关联</option>' +
-        (state.workItemCache || [])
-          .map((x) => '<option value="' + escapeHTML(x.id) + '">' + escapeHTML(x.title) + ' · ' + escapeHTML(x.project) + '</option>')
-          .join('');
-    }
-    const blocks = (state.plan && state.plan.blocks) || [];
-    const last = blocks.length ? blocks[blocks.length - 1] : null;
-    el('b-id').value = block ? text(block.id) : '';
-    el('b-kind').value = block ? text(block.kind, 'focus') : 'focus';
-    el('b-title').value = block ? text(block.title) : '';
-    el('b-start').value = block ? text(block.start, '09:30') : text(last && last.end, '09:30');
-    el('b-end').value = block ? text(block.end, '11:00') : '11:00';
-    el('b-locked').checked = block ? !!block.locked : false;
-    if (select) select.value = block ? text(block.work_item_id) : item ? text(item.id) : '';
-    if (item && !block) {
-      el('b-title').value = text(item.title);
-      const start = el('b-start').value || '09:30';
-      const startParts = start.split(':').map(Number);
-      if (startParts.length === 2) {
-        const total = Math.min(23 * 60 + 59, startParts[0] * 60 + startParts[1] + Math.min(90, Number(item.remaining_minutes) || 90));
-        el('b-end').value = String(Math.floor(total / 60)).padStart(2, '0') + ':' + String(total % 60).padStart(2, '0');
-      }
-    }
-    el('block-title').textContent = block ? '编辑时间块' : '添加时间块';
-    el('block-backdrop').hidden = false;
-    setTimeout(() => el('b-start').focus(), 30);
-  }
-
-  function closeBlockModal() {
-    el('block-backdrop').hidden = true;
-    state.planEditingBlock = null;
-  }
-
-  async function submitBlockForm(event) {
-    event.preventDefault();
-    if (!state.plan) return;
-    const block = Object.assign({}, state.planEditingBlock || {}, {
-      id: el('b-id').value || '',
-      kind: el('b-kind').value,
-      work_item_id: el('b-item').value,
-      title: el('b-title').value,
-      start: el('b-start').value,
-      end: el('b-end').value,
-      status: state.planEditingBlock ? text(state.planEditingBlock.status, 'planned') : 'planned',
-      locked: el('b-locked').checked,
-      source: 'manual',
-      rationale: state.planEditingBlock ? text(state.planEditingBlock.rationale) : '',
-    });
-    if (state.planEditingBlock) {
-      state.plan.blocks = (state.plan.blocks || []).map((item) => (text(item.id) === text(block.id) ? block : item));
-    } else {
-      state.plan.blocks = (state.plan.blocks || []).concat([block]);
-    }
-    closeBlockModal();
-    await savePlan();
-  }  // ---------- 项目 ----------
-
 
   function renderProjectList() {
     const node = el('proj-list');
@@ -3271,76 +2186,6 @@
     renderProjectProgress();
   }
 
-  function projectWorkPanel(proj) {
-    if (!proj) return '';
-    const stateValue = text(proj.state || (proj.work && proj.work.state), 'planned');
-    const priority = text(proj.priority || (proj.work && proj.work.priority), 'P2');
-    const goal = text(proj.goal || (proj.work && proj.work.goal));
-    const target = text(proj.target_date || (proj.work && proj.work.target_date));
-    const stage = text(proj.stage, 'unknown');
-    const stageLabel = text(proj.stage_label, '未判断');
-    const progress = Number(proj.progress) || 0;
-    const progressSource = text(proj.progress_source, 'stage');
-    const steps = (proj.next_steps || (proj.work && proj.work.next_steps) || []).slice(0, 6);
-    const blockers = proj.blockers || (proj.work && proj.work.blockers) || [];
-    const done = stateValue === 'done';
-    const dormant = proj.is_other === true;
-    const running = stateValue === 'in_progress' && proj.is_current === true;
-    const stepHtml = steps.length
-      ? steps
-          .map(
-            (step) =>
-              '<label class="wb-step' + (step.done ? ' done' : '') + '"><input type="checkbox" data-pp-step="' +
-              escapeHTML(step.id) +
-              '"' +
-              (step.done ? ' checked' : '') +
-              ' /><span>' +
-              escapeHTML(step.text) +
-              (step.due ? '<em>@' + escapeHTML(step.due) + '</em>' : '') +
-              '</span></label>',
-          )
-          .join('')
-      : '<span class="wb-empty-line">还没有下一步</span>';
-    return (
-      '<section class="pp-work"><div class="pp-work-head">' +
-      (running ? '<span class="wb-spinner" role="status" aria-label="正在推进" title="正在推进"></span>' : '') +
-      '<span class="state-pill state-' +
-      escapeHTML(dormant ? 'dormant' : stateValue) +
-      '">' +
-      escapeHTML(dormant ? '未活跃' : workStateLabel(stateValue)) +
-      '</span>' +
-      (done
-        ? ''
-        : '<span class="stage-pill stage-' +
-          escapeHTML(stage) +
-          '">' +
-          escapeHTML(stageLabel) +
-          '</span>') +
-      '<span class="priority-pill p-' +
-      escapeHTML(priority) +
-      '">' +
-      escapeHTML(priorityLabel(priority)) +
-      '</span><span class="meta">' +
-      (progressSource === 'manual' ? '手工进度 ' : done ? '' : '约 ') +
-      escapeHTML(progress) +
-      '%' +
-      (progressSource === 'manual' ? '' : ' · 智能推断') +
-      '</span>' +
-      (target ? '<span class="meta">目标 ' + escapeHTML(target) + '</span>' : '') +
-      (dormant ? '<span class="meta">超过 14 天未活跃</span>' : '') +
-      (proj.stale ? '<span class="wb-warn">' + escapeHTML(proj.days_since_activity) + ' 天无日志</span>' : '') +
-      '</div>' +
-      (goal ? '<p class="pp-work-goal">' + escapeHTML(goal) + '</p>' : '') +
-      '<div class="pp-work-next"><strong>下一步</strong>' +
-      stepHtml +
-      '</div>' +
-      (blockers.length ? '<div class="pp-work-blockers"><strong>阻塞</strong>' + blockers.map((item) => '<span>' + escapeHTML(item) + '</span>').join('') + '</div>' : '') +
-      (done && text(proj.completion_summary) ? '<p class="pp-work-summary">完成摘要：' + escapeHTML(proj.completion_summary) + '</p>' : '') +
-      '<div class="wb-actions"><button class="btn subtle" type="button" data-pp-work-edit>编辑工作状态</button>' +
-      (done ? '' : '<button class="btn subtle" type="button" data-pp-work-complete>标记完成</button>') +
-      '</div></section>'
-    );
-  }
   function renderProjectProgress() {
     const node = el('proj-progress');
     if (!node) return;
@@ -3588,23 +2433,8 @@
       body = '<div class="pp-timeline">' + daySections(entries) + '</div>';
     }
 
-    node.innerHTML = head + projectWorkPanel(proj) + toolbar + body;
+    node.innerHTML = head + toolbar + body;
     bindEntryCards(node);
-    node.querySelectorAll("[data-pp-work-edit]").forEach((button) => {
-      button.addEventListener("click", () => openWorkModal(proj, false));
-    });
-    node.querySelectorAll("[data-pp-work-complete]").forEach((button) => {
-      button.addEventListener("click", () => openWorkModal(proj, true));
-    });
-    node.querySelectorAll("[data-pp-step]").forEach((checkbox) => {
-      checkbox.addEventListener("change", () => {
-        const stepID = checkbox.getAttribute("data-pp-step");
-        const steps = (proj.next_steps || []).map((step) =>
-          text(step.id) === stepID ? Object.assign({}, step, { done: checkbox.checked }) : step,
-        );
-        updateProjectWork(proj.id, { next_steps: steps });
-      });
-    });
     node.querySelectorAll('[data-exhibit]').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.projectExhibit = btn.getAttribute('data-exhibit') || '';
@@ -3666,6 +2496,7 @@
       state.projects = [];
     }
     populateProjectOptions();
+    return state.projectsData;
   }
 
   function projectLabel(item) {
@@ -3782,6 +2613,7 @@
   let lastFocused = null;
 
   function openManualForm(entry) {
+    state.reviewRef = null;
     state.editingEntry = entry || null;
     el('m-entry-id').value = entry ? text(entry.entry_id) : '';
     el('m-date').value = (entry && text(entry.date)) || state.selected || today();
@@ -3822,6 +2654,7 @@
 
   function closeManualForm() {
     if (el('manual-backdrop').hidden) return;
+    state.reviewRef = null;
     state.editingEntry = null;
     el('m-date').disabled = false;
     el('m-save').textContent = saveLabel();
@@ -3833,7 +2666,7 @@
 
   function trapFocus(event) {
     if (event.key !== 'Tab') return;
-    const backdrop = ['maint-backdrop', 'manual-backdrop', 'work-backdrop', 'item-backdrop', 'block-backdrop'].map((id) => el(id)).find((node) => node && !node.hidden);
+    const backdrop = ['maint-backdrop', 'manual-backdrop'].map((id) => el(id)).find((node) => node && !node.hidden);
     if (!backdrop) return;
     const focusable = backdrop.querySelectorAll(
       'button, [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])',
@@ -4079,6 +2912,12 @@
       delete entry.minutes;
       delete entry.minutes_source;
     }
+    if (state.reviewRef) {
+      const {project, id, missions} = state.reviewRef;
+      if (!project || project !== entry.project_id) return notify('归属项目已变化，请重新核对交付记录。', 'error');
+      entry.refs = [{type:'host_todo',value:id}, ...missions.map(mission =>
+        ({type:'host_mission',value:JSON.stringify([project,id,mission])}))];
+    }
     const payload = { date: date, entry: entry };
     if (editing) {
       payload.overwrite = true;
@@ -4150,7 +2989,8 @@
     state.view = VIEWS.indexOf(view) >= 0 ? view : 'workbench';
     const settingsActive = state.view === 'settings';
     if (openingSettings) el('settings-workspace').append(el('feedback-panel'));
-    if (closingSettings) el('todo-schedule').before(el('feedback-panel'));
+    if (closingSettings) el('todo-plan').append(el('feedback-panel'));
+    if (state.view !== 'workbench') review.clear();
     document.body.classList.toggle('plan-active', state.view === 'plan');
     document.body.classList.toggle('settings-active', settingsActive);
     el('settings-view').hidden = !settingsActive;
@@ -4185,7 +3025,6 @@
       return feedback.loadSettings(todoSection);
     } else if (search && state.view !== 'plan') {
       const placeholders = {
-        workbench: state.showProjectActivity ? '筛选项目…' : '筛选今日待办…',
         calendar: '搜索日志…',
         report: '筛选本期记录…',
         matrix: '筛选项目…',
@@ -4202,12 +3041,11 @@
       closeManualForm();
     }
     if (state.view === 'workbench') {
-      if (state.showProjectActivity) return loadBoard({ silent: Boolean(state.board) });
-      if (state.todayData?.date !== today()) return loadToday();
-      renderToday();
+      el('search-box').hidden = true;
+      return review.projects();
     } else if (state.view === 'plan' && loadPlanOnOpen) {
-      const section = todoSection || (!closingSettings && el('todo-plan').dataset.section === 'schedule' ? 'items' : undefined);
-      return feedback.load(feedbackItem ? 'items' : section, feedbackItem);
+      const section = todoSection || (closingSettings ? undefined : "queue");
+      return feedback.load(feedbackItem ? 'items' : section, feedbackItem, true);
     } else if (state.view === 'calendar') {
       if (state.calendar && state.selected) renderCalendar();
       else if (loadCalendarOnOpen) return refresh();
@@ -4236,17 +3074,12 @@
       void window.HiMindView?.setDirty?.(changedForms.size > 0 || feedback.hasSettingsDraft(), 'work-log.forms').catch(() => {});
     };
     const edit = event => {
-      const form = event.target.closest?.('#manual-fields,#work-form,#item-form,#block-form');
+      const form = event.target.closest?.('#manual-fields');
       if (form) { changedForms.add(form); reportFormDirty(); }
     };
     document.addEventListener('input', edit);
     document.addEventListener('change', edit);
     new MutationObserver(reportFormDirty).observe(document.body, {subtree:true,attributes:true,attributeFilter:['hidden']});
-    window.HiMindView?.onVisibilityChange?.(visible => {
-      if (!visible || state.view !== 'workbench') return;
-      if (state.showProjectActivity) void loadBoard({ silent: true });
-      else void loadToday();
-    });
     el('record').addEventListener('click', () => openManualForm(null));
     el('refresh').addEventListener('click', () => refresh());
     el('settings-refresh').addEventListener('click', () => refresh());
@@ -4271,28 +3104,6 @@
       submitManual();
     });
 
-    // 工作台 / 计划
-    function openTodaySchedule() {
-      state.planDate = today();
-      switchView('plan', undefined, 'schedule');
-    }
-    el('plan-open-schedule').addEventListener('click', openTodaySchedule);
-    el('today-new-item').addEventListener('click', () => openItemModal(null));
-    el('today-activity').addEventListener('click', () => {
-      state.showProjectActivity = !state.showProjectActivity;
-      el('today-workspace').hidden = state.showProjectActivity;
-      el('today-project-activity').hidden = !state.showProjectActivity;
-      el('today-activity').setAttribute('aria-pressed', String(state.showProjectActivity));
-      switchView('workbench');
-    });
-    el('workbench-view').addEventListener('click', event => {
-      const item = event.target.closest('[data-today-item]');
-      const inbox = event.target.closest('[data-today-inbox]');
-      if (item) {
-        switchView('plan', item.dataset.todayItem);
-      } else if (inbox) switchView('plan', undefined, inbox.dataset.todayInbox);
-      else if (event.target.closest('[data-today-schedule]')) openTodaySchedule();
-    });
     el('workbench-settings').addEventListener('click', () => {
       if (state.view !== 'settings') switchView('settings');
     });
@@ -4300,16 +3111,6 @@
       switchView(viewBeforeSettings);
       if (state.view !== 'settings') el('workbench-settings').focus();
     });
-    el('wb-all-projects').addEventListener('click', () => switchView('projects'));
-    el('plan-prev').addEventListener('click', () => planDateShift(-1));
-    el('plan-next').addEventListener('click', () => planDateShift(1));
-    el('plan-today').addEventListener('click', () => loadPlan(today()));
-    el('plan-date').addEventListener('change', () => {
-      const value = el('plan-date').value;
-      if (value) loadPlan(value);
-    });
-    el('plan-auto').addEventListener('click', autoPlanNow);
-    el('plan-add-item').addEventListener('click', () => openItemModal(null));
     el('plan-item-filter').addEventListener('change', renderPlanItems);
     el('plan-item-sort').addEventListener('change', () => {
       el('plan-backlog-list').scrollTop = 0;
@@ -4319,54 +3120,6 @@
       const row = event.target.closest('[data-plan-item-details]');
       if (row) void feedback.load('items', row.dataset.planItemDetails);
     });
-    el('plan-add-block').addEventListener('click', () => openBlockModal(null, null));
-
-    el('w-close').addEventListener('click', closeWorkModal);
-    el('w-cancel').addEventListener('click', closeWorkModal);
-    el('work-backdrop').addEventListener('mousedown', (event) => {
-      if (event.target === el('work-backdrop')) closeWorkModal();
-    });
-    el('work-form').addEventListener('submit', submitWorkForm);
-    el('w-state').addEventListener('change', updateCompleteBox);
-    el('w-next-add').addEventListener('click', addWorkStep);
-    el('w-next-input').addEventListener('keydown', (event) => {
-      if (event.key === 'Enter') {
-        event.preventDefault();
-        addWorkStep();
-      }
-    });
-    el('w-next-list').addEventListener('change', (event) => {
-      const input = event.target.closest('[data-w-next-toggle]');
-      if (!input) return;
-      const index = Number(input.getAttribute('data-w-next-toggle'));
-      if (state.workEditingSteps[index]) {
-        state.workEditingSteps[index].done = input.checked;
-        state.workEditingSteps[index].completed_at = input.checked ? new Date().toISOString() : '';
-        renderWorkSteps();
-      }
-    });
-    el('w-next-list').addEventListener('click', (event) => {
-      const button = event.target.closest('[data-w-next-remove]');
-      if (!button) return;
-      const index = Number(button.getAttribute('data-w-next-remove'));
-      state.workEditingSteps.splice(index, 1);
-      renderWorkSteps();
-    });
-
-    el('i-close').addEventListener('click', closeItemModal);
-    el('i-cancel').addEventListener('click', closeItemModal);
-    el('item-backdrop').addEventListener('mousedown', (event) => {
-      if (event.target === el('item-backdrop')) closeItemModal();
-    });
-    el('item-form').addEventListener('submit', submitItemForm);
-    el('i-status').addEventListener('change', syncItemWaitingFields);
-
-    el('b-close').addEventListener('click', closeBlockModal);
-    el('b-cancel').addEventListener('click', closeBlockModal);
-    el('block-backdrop').addEventListener('mousedown', (event) => {
-      if (event.target === el('block-backdrop')) closeBlockModal();
-    });
-    el('block-form').addEventListener('submit', submitBlockForm);
 
     const search = el('search');
     search.addEventListener('input', () => {
@@ -4379,10 +3132,7 @@
       }
       state.query = search.value || '';
       state.searchResults = null;
-      if (state.view === 'workbench') {
-        if (state.showProjectActivity) renderWorkbench();
-        else renderToday();
-      } else if (state.view === 'calendar') renderPanel();
+      if (state.view === 'calendar') renderPanel();
       else if (state.view === 'report') renderReport();
       else if (state.view === 'matrix') renderMatrix();
       else if (state.view === 'projects') {
@@ -4519,24 +3269,11 @@
       );
     });
 
-    // 项目
-
-    // 工作台只在页面可见时每 60 秒静默刷新一次；spinner 本身由 CSS 持续动画驱动。
-    startBoardAutoRefresh();
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && state.view === 'workbench') {
-        if (state.showProjectActivity) loadBoard({ silent: true });
-        else void loadToday();
-      }
-    });
 
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') {
         closeManualForm();
         closeMaintenance();
-        closeWorkModal();
-        closeItemModal();
-        closeBlockModal();
       }
       trapFocus(event);
     });
@@ -4545,9 +3282,7 @@
   async function refresh(preferredDate) {
     try {
       if (state.view === 'workbench') {
-        if (state.showProjectActivity) await loadBoard();
-        else await loadToday();
-        return;
+        return review.projects();
       }
       if (state.view === 'plan') {
         await feedback.load(undefined, undefined, true);
@@ -4583,22 +3318,26 @@
     }
   }
 
+  const review = window.workLogHost.mountReview(bridgeInvoke, (row, project) => {
+    openManualForm(null);
+    el('m-project').value = project;
+    el('m-date').value = new Date(row.updated_at * 1000).toLocaleDateString('sv-SE');
+    el('m-title').value = row.summary.slice(0, 100);
+    el('m-summary').value = row.summary;
+    el('manual-hint').textContent = '核对内容后保存到本机日志库。仅保留摘要和交付回链，不复制原始消息。';
+    state.reviewRef = {project, id: row.id, missions: row.deliveries.map(d => d.mission_id)};
+  }, loadProjects);
   const projectPicker = window.createWorkLogProjectPicker(bridgeInvoke, escapeHTML);
   const feedback = window.mountWorkLogFeedback({
-    invoke: bridgeInvoke, escapeHTML, today, editItem: openItemModal,
+    invoke: bridgeInvoke, escapeHTML, today,
     projectPicker,
     openSettings: tab => switchView('settings', undefined, tab),
     openMaintenance,
     onDraftChanged: () => reportFormDirty?.(),
-    itemSearch: () => state.itemQuery, revealWorkItem, readItems, showSchedule,
+    itemSearch: () => state.itemQuery, revealWorkItem, readItems,
     cachedItems: () => state.workItemCache,
     onFeedbackRead: () => {
       if (state.view === 'plan') renderPlanItems();
-    },
-    scheduleItem: item => openBlockModal(null, item),
-    refreshPlan: () => {
-      state.planReview = null;
-      if (state.view === 'workbench') renderToday();
     },
     openLog: async (date, entryId) => {
       state.projectFilter = '';
@@ -4631,8 +3370,8 @@
   window.addEventListener('himind:inbox-location', () => {
     void openInboxLocation().catch(error => notify(String(error?.message || error), 'error'));
   });
-  window.HiMindView?.begin('正在读取今天的工作…');
-  const initialView = switchView('workbench');
+  window.HiMindView?.begin('正在读取工作日志…');
+  const initialView = switchView('calendar');
   void openInboxLocation().catch(error => {
     if (!String(error).includes('not found')) notify(String(error?.message || error), 'error');
   });

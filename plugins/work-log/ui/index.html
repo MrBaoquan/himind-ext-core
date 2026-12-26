@@ -3,26 +3,26 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>个人工作台</title>
+    <title>工作日志</title>
     <!-- 资源带版本后缀：插件 UI 由 Agent 直接按路径提供，不带缓存头；版本号变化会让 WebView
          重新拉取 app.js/app.css，避免界面改版后仍显示旧脚本。改动前端资源时请同步提升。 -->
     <meta name="himind-appearance" content="2" />
-    <link rel="stylesheet" href="variables.css?v=0.37.0" />
-    <link rel="stylesheet" href="app.css?v=0.37.0" />
+    <link rel="stylesheet" href="variables.css?v=0.38.0" />
+    <link rel="stylesheet" href="app.css?v=0.38.0" />
   </head>
   <body>
     <header class="topbar" id="workbench-topbar">
       <div class="brand">
         <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H17a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5.5A1.5 1.5 0 0 1 4 19.5z" /><path d="M8 8h7M8 12h7M8 16h4" /></svg></span>
         <div class="brand-text">
-          <strong>个人工作台</strong>
+          <strong>工作日志</strong>
         </div>
       </div>
       <div class="toolbar">
         <div class="view-switch" role="tablist" aria-label="主导航">
-          <button id="view-workbench" class="switch active" type="button" role="tab" aria-selected="true" aria-controls="workbench-view" data-view="workbench">今天</button>
-          <button id="view-plan" class="switch" type="button" role="tab" aria-selected="false" aria-controls="plan-view" data-view="plan">待办</button>
-          <button id="view-calendar" class="switch" type="button" role="tab" aria-selected="false" aria-controls="calendar-view report-view matrix-view projects-view" data-view="calendar">工作日志</button>
+          <button id="view-calendar" class="switch active" type="button" role="tab" aria-selected="true" aria-controls="calendar-view report-view matrix-view projects-view" data-view="calendar">工作日志</button>
+          <button id="view-workbench" class="switch" type="button" role="tab" aria-selected="false" aria-controls="workbench-view" data-view="workbench">交付复盘</button>
+          <button id="view-plan" class="switch" type="button" role="tab" aria-selected="false" aria-controls="plan-view" data-view="plan">反馈与历史</button>
         </div>
         <label class="search-box" id="search-box" title="在当月日志里搜索标题、摘要、功能、项目、标签">
           <span class="search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7" /><path d="M20.5 20.5 16.6 16.6" /></svg></span>
@@ -60,72 +60,35 @@
     </nav>
 
     <div id="workbench-view" role="tabpanel" aria-labelledby="view-workbench" hidden>
-      <div class="todo-command today-command">
-        <div><h1 id="today-heading">今天</h1><span class="meta" id="today-date"></span></div>
-        <div class="today-actions">
-          <button id="today-activity" class="btn subtle" type="button" aria-pressed="false">项目动态</button>
-          <button id="today-new-item" class="btn" type="button">新增工作项</button>
-        </div>
+      <div class="todo-command">
+        <h1>交付复盘</h1>
+        <form id="review-project" class="review-tools">
+          <label>项目 <select name="project_id" required></select></label>
+          <button class="btn primary" type="submit">读取已完成待办</button>
+        </form>
       </div>
-      <form id="assistant-entry">
-        <select aria-label="联系负责人" id="assistant-owner"><option value="assistant">我的助理</option></select>
-        <input id="assistant-input" maxlength="1800" placeholder="询问进展或交办目标" aria-label="询问助理" />
-        <button class="btn" type="submit">在对话中打开</button>
-        <output id="assistant-signal"></output>
-      </form>
-      <div id="today-workspace" class="today-workspace">
-        <section class="today-pane">
-          <header class="todo-pane-head"><h2>今日待办</h2></header>
-          <div id="today-items" class="todo-scroll today-content"></div>
-        </section>
-        <section class="today-pane">
-          <header class="todo-pane-head"><h2>需要处理</h2></header>
-          <div id="today-context" class="todo-scroll today-content"></div>
-        </section>
+      <div class="todo-scroll review-results">
+        <p id="review-status" role="status" class="meta"></p>
+        <div id="review-results"></div>
+        <button class="btn" type="button" id="review-next" hidden>查看更早记录</button>
       </div>
-      <section id="today-project-activity" class="detail workbench-plane todo-scroll" hidden>
-        <div class="detail-head">
-          <div>
-            <h2>项目动态</h2>
-            <p id="wb-subtitle">只显示最近 14 天有推进的项目。</p>
-          </div>
-          <div class="detail-tools"><span id="wb-summary" class="wb-summary-line"></span><button id="wb-all-projects" class="btn subtle" type="button">查看全部项目</button></div>
-        </div>
-        <div id="wb-attention" class="wb-attention" aria-live="polite"></div>
-        <div class="wb-section-head wb-mode-head">
-          <div><h2 id="wb-list-title">最近活动</h2><span class="meta" id="wb-current-note">按优先级与最近活动排序</span></div>
-          <div class="seg" id="wb-modes" role="tablist" aria-label="当前工作分类">
-            <button class="seg-btn active" type="button" data-wb-mode="recent" aria-pressed="true">最近活动 <span id="wb-recent-count">0</span></button>
-            <button class="seg-btn" type="button" data-wb-mode="planned" aria-pressed="false">待开始 <span id="wb-planned-count">0</span></button>
-          </div>
-        </div>
-        <div id="wb-current" class="wb-simple-list"></div>
-        <details id="wb-done-wrap" class="wb-collapse" hidden>
-          <summary>最近完成 <span id="wb-done-count"></span></summary>
-          <div id="wb-done" class="wb-simple-list"></div>
-        </details>
-      </section>
     </div>
     <div id="plan-view" role="tabpanel" aria-labelledby="view-plan" hidden>
       <div class="todo-command">
-        <nav class="seg" aria-label="待办视图">
-          <button type="button" class="seg-btn active" data-feedback-tab="items" aria-pressed="true">工作项</button>
-          <button type="button" class="seg-btn" data-feedback-tab="queue" aria-pressed="false">钉钉反馈</button>
+        <nav class="seg" aria-label="反馈与历史">
+          <button type="button" class="seg-btn active" data-feedback-tab="queue" aria-pressed="true">钉钉反馈</button>
+          <button type="button" class="seg-btn" data-feedback-tab="items" aria-pressed="false">历史工作项</button>
         </nav>
-        <div class="today-actions">
-          <button type="button" class="btn subtle" id="plan-open-schedule">时间安排</button>
-          <button type="button" class="btn primary" id="plan-add-item">新增工作项</button>
-        </div>
       </div>
-      <div class="todo-workspace" id="todo-plan" data-section="items">
+      <div class="todo-workspace" id="todo-plan" data-section="queue">
         <aside class="todo-list" id="todo-list" aria-labelledby="todo-list-title">
           <header class="todo-pane-head">
-            <div><h2 id="todo-list-title">工作项</h2><span class="meta" id="plan-backlog-count"></span></div>
-            <select id="plan-item-filter" aria-label="筛选工作项状态">
-              <option value="open">我来做</option>
+            <div><h2 id="todo-list-title">历史工作项</h2></div>
+            <select id="plan-item-filter" aria-label="筛选历史状态">
+              <option value="open">未结束</option>
               <option value="waiting">受阻</option>
               <option value="closed">已结束</option>
-              <option value="all">全部</option>
+              <option value="all" selected>全部</option>
             </select>
           </header>
           <div class="work-item-sort">
@@ -140,29 +103,6 @@
           <div id="plan-backlog-list" class="todo-scroll" aria-label="工作项列表"></div>
         </aside>
         <section id="feedback-panel" class="feedback-panel todo-panel" aria-label="工作项详情"></section>
-        <section class="todo-panel todo-schedule" id="todo-schedule" aria-label="排期" hidden>
-          <header class="todo-pane-head schedule-head">
-            <h2>时间安排</h2>
-            <div class="plan-actions">
-              <button type="button" class="btn" id="plan-auto">智能排期</button>
-              <button type="button" class="btn primary" id="plan-add-block">添加时间块</button>
-            </div>
-          </header>
-          <div class="plan-toolbar">
-            <div class="cal-head plan-date-nav">
-              <button type="button" class="cal-nav" id="plan-prev" aria-label="前一天">‹</button>
-              <strong id="plan-title" aria-live="polite">—</strong>
-              <input id="plan-date" type="date" aria-label="计划日期" />
-              <button type="button" class="cal-nav" id="plan-next" aria-label="后一天">›</button>
-              <button type="button" class="btn subtle" id="plan-today">今天</button>
-            </div>
-            <span id="plan-badges" class="badges"></span>
-          </div>
-          <div class="todo-scroll todo-schedule-body">
-            <div id="plan-capacity" class="plan-capacity" aria-live="polite"></div>
-            <div id="plan-blocks" class="plan-blocks"></div>
-          </div>
-        </section>
       </div>
     </div>
 
@@ -359,134 +299,12 @@
       </section>
     </div>
 
-    <div class="modal-backdrop" id="work-backdrop" hidden>
-      <section class="modal" role="dialog" aria-modal="true" aria-labelledby="work-title">
-        <div class="modal-head">
-          <div><strong id="work-title">编辑项目工作状态</strong><span class="meta" id="work-hint">只维护当前状态与计划，不改历史日志。</span></div>
-          <button type="button" class="modal-close" id="w-close" aria-label="关闭">×</button>
-        </div>
-        <form id="work-form">
-          <input type="hidden" id="w-project-id" />
-          <input type="hidden" id="w-project-name" />
-          <div class="manual-grid">
-            <label class="field"><span>状态</span><select id="w-state">
-              <option value="planned">待开始</option>
-              <option value="in_progress">进行中</option>
-              <option value="blocked">受阻</option>
-              <option value="review">待验收</option>
-              <option value="paused">已暂停</option>
-              <option value="dormant">已搁置</option>
-              <option value="done">已完成</option>
-            </select></label>
-            <label class="field"><span>优先级</span><select id="w-priority">
-              <option value="P0">P0 · 最高</option>
-              <option value="P1">P1 · 高</option>
-              <option value="P2">P2 · 中</option>
-              <option value="P3">P3 · 低</option>
-            </select></label>
-            <div class="field wide">
-              <span>下一步</span>
-              <div id="w-next-list" class="wb-next-editor"></div>
-              <div class="wb-next-add">
-                <input id="w-next-input" type="text" placeholder="添加下一步，可写 @YYYY-MM-DD 截止" />
-                <button id="w-next-add" class="btn subtle" type="button">添加</button>
-              </div>
-            </div>
-            <div id="w-complete-box" class="w-complete-box wide" hidden>
-              <label class="field"><span>完成摘要</span><input id="w-completion" type="text" placeholder="完成时填写，可选" /></label>
-              <label class="check"><input id="w-write-log" type="checkbox" checked /> 同时写一条完成日志</label>
-            </div>
-            <details id="w-more" class="manual-more wide">
-              <summary>更多设置（目标、日期、进度、阻塞）</summary>
-              <div class="manual-grid">
-                <label class="field"><span>手工进度（%）</span><input id="w-progress" type="number" min="0" max="100" step="5" /></label>
-                <label class="field"><span>目标日期</span><input id="w-target" type="date" /></label>
-                <label class="field wide"><span>目标</span><input id="w-goal" type="text" placeholder="这一阶段要达成什么" /></label>
-                <label class="field wide"><span>阻塞（每行一条）</span><textarea id="w-blockers" rows="3" placeholder="等待设计确认"></textarea></label>
-              </div>
-            </details>
-          </div>
-          <div class="manual-actions">
-            <button class="btn primary" type="submit">保存工作状态</button>
-            <button class="btn" type="button" id="w-cancel">取消</button>
-          </div>
-        </form>
-      </section>
-    </div>
-
-    <div class="modal-backdrop" id="item-backdrop" hidden>
-      <section class="modal" role="dialog" aria-modal="true" aria-labelledby="item-title">
-        <div class="modal-head">
-          <div><strong id="item-title">新增工作项</strong></div>
-          <button type="button" class="modal-close" id="i-close" aria-label="关闭">×</button>
-        </div>
-        <form id="item-form">
-          <input type="hidden" id="i-id" />
-          <div class="manual-grid">
-            <div id="i-project"></div>
-            <label class="field"><span>标题</span><input id="i-title" type="text" placeholder="动词开头，例如：实现计划保存" /></label>
-            <label class="field"><span>功能 / 模块</span><input id="i-feature" type="text" /></label>
-            <label class="field"><span>优先级</span><select id="i-priority">
-              <option value="P0">P0</option><option value="P1">P1</option><option value="P2" selected>P2</option><option value="P3">P3</option>
-            </select></label>
-            <label class="field"><span>状态</span><select id="i-status">
-              <option value="todo">待开始</option><option value="in_progress">进行中</option><option value="blocked">受阻</option><option value="done">已完成</option><option value="cancelled">无需处理</option>
-            </select></label>
-            <label class="field"><span>预计耗时（分钟）</span><input id="i-estimate" type="number" min="0" step="15" /></label>
-            <label class="field"><span>剩余耗时（分钟）</span><input id="i-remaining" type="number" min="0" step="15" /></label>
-            <label class="field"><span>截止日期</span><input id="i-due" type="date" /></label>
-            <fieldset class="item-waiting wide" id="i-waiting" hidden>
-              <legend>受阻信息</legend>
-              <div class="manual-grid">
-                <label class="field"><span>关联人（选填）</span><input id="i-waiting-on" type="text" maxlength="120" /></label>
-                <label class="field"><span>跟进日期（选填）</span><input id="i-follow-up-date" type="date" /></label>
-                <label class="field wide"><span>受阻原因</span><textarea id="i-waiting-for" rows="2" maxlength="600"></textarea></label>
-                <label class="field wide"><span>恢复条件（选填）</span><input id="i-resume-condition" type="text" maxlength="600" /></label>
-              </div>
-            </fieldset>
-            <label class="field wide"><span>备注</span><textarea id="i-notes" rows="3"></textarea></label>
-            <label class="field wide" id="i-missing-field" hidden><span>待确认事项（每行一项）</span><textarea id="i-missing" rows="2"></textarea></label>
-          </div>
-          <div class="manual-actions">
-            <button class="btn primary" type="submit">保存工作项</button>
-            <button class="btn" type="button" id="i-cancel">取消</button>
-          </div>
-        </form>
-      </section>
-    </div>
-
-    <div class="modal-backdrop" id="block-backdrop" hidden>
-      <section class="modal" role="dialog" aria-modal="true" aria-labelledby="block-title">
-        <div class="modal-head">
-          <div><strong id="block-title">添加时间块</strong><span class="meta">同一天内的时间块不能重叠。</span></div>
-          <button type="button" class="modal-close" id="b-close" aria-label="关闭">×</button>
-        </div>
-        <form id="block-form">
-          <input type="hidden" id="b-id" />
-          <div class="manual-grid">
-            <label class="field"><span>类型</span><select id="b-kind">
-              <option value="focus">专注</option><option value="meeting">会议</option><option value="admin">行政</option><option value="break">休息</option><option value="buffer">缓冲</option><option value="personal">个人事务</option>
-            </select></label>
-            <label class="field"><span>关联工作项</span><select id="b-item"><option value="">不关联</option></select></label>
-            <label class="field wide"><span>标题</span><input id="b-title" type="text" placeholder="留空时使用工作项标题或类型名" /></label>
-            <label class="field"><span>开始</span><input id="b-start" type="time" value="09:30" /></label>
-            <label class="field"><span>结束</span><input id="b-end" type="time" value="11:00" /></label>
-            <label class="check wide"><input id="b-locked" type="checkbox" /> 锁定（后续重排时保留）</label>
-          </div>
-          <div class="manual-actions">
-            <button class="btn primary" type="submit">保存时间块</button>
-            <button class="btn" type="button" id="b-cancel">取消</button>
-          </div>
-        </form>
-      </section>
-    </div>
-
-    <script src="dingtalk-picker.js?v=0.37.0"></script>
-    <script src="response-rules.js?v=0.37.0"></script>
-    <script src="live-inbox.js?v=0.37.0"></script>
-    <script src="project-picker.js?v=0.37.0"></script>
-    <script src="feedback.js?v=0.37.0"></script>
-    <script src="assistant.js?v=0.37.0"></script>
-    <script src="app.js?v=0.37.0"></script>
+    <script src="dingtalk-picker.js?v=0.38.0"></script>
+    <script src="response-rules.js?v=0.38.0"></script>
+    <script src="live-inbox.js?v=0.38.0"></script>
+    <script src="project-picker.js?v=0.38.0"></script>
+    <script src="feedback.js?v=0.38.0"></script>
+    <script src="assistant.js?v=0.38.0"></script>
+    <script src="app.js?v=0.38.0"></script>
   </body>
 </html>

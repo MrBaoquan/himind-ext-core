@@ -1,15 +1,15 @@
 {
   "id": "com.himind.work-log",
   "icon": "assets/icon.png",
-  "name": "个人工作台",
+  "name": "工作日志",
   "author": "马宝全",
   "categories": [
     "collaboration-delivery",
     "docs-knowledge"
   ],
-  "description": "整理钉钉反馈与个人待办，在 HiMind 对话中推进工作，并按项目回顾成果和工作日志。",
-  "release_notes": "今天页优先显示一项需要你处理的工作，可直接查看问题与选择结果。",
-  "version": "0.37.0",
+  "description": "按项目回看会话和交付证据，生成工作日志和周期报告。可将钉钉反馈投递到助理待办。",
+  "release_notes": "新增交付复盘。钉钉反馈经用户确认投递到助理，历史工作项只读保留。需配套支持待办入站和交付复盘的 Agent 构建。",
+  "version": "0.38.0",
   "capability_namespace": "work-log",
   "distribution_targets": [
     "workbench",
@@ -21,12 +21,12 @@
   "platforms": [
     "windows-x64"
   ],
-  "min_agent_version": "0.3.92",
+  "min_agent_version": "0.3.95",
   "governance": "optional",
   "capabilities": [
     {
       "id": "work-log.feedback.stream.organize",
-      "description": "根据 Agent 接收的会话消息整理本地待办",
+      "description": "整理已授权的会话消息，保留待确认材料",
       "availability": "local",
       "risk_level": "local_write",
       "timeout_seconds": 10,
@@ -502,24 +502,62 @@
         "properties": {
           "reply_kind": {
             "type": "string",
-            "enum": ["approved_faq", "clarify_version", "clarify_reproduction", "acknowledge_receipt"]
+            "enum": [
+              "approved_faq",
+              "clarify_version",
+              "clarify_reproduction",
+              "acknowledge_receipt"
+            ]
           },
-          "policy_revision": {"type": "integer", "minimum": 1},
+          "policy_revision": {
+            "type": "integer",
+            "minimum": 1
+          },
           "reply": {
             "type": "object",
             "properties": {
-              "organization_id": {"type": "string", "maxLength": 512},
-              "account_id": {"type": "string", "maxLength": 512},
-              "conversation_id": {"type": "string", "maxLength": 512},
-              "message_id": {"type": "string", "maxLength": 512},
-              "sender_id": {"type": "string", "maxLength": 512},
-              "text": {"type": "string", "minLength": 1, "maxLength": 900}
+              "organization_id": {
+                "type": "string",
+                "maxLength": 512
+              },
+              "account_id": {
+                "type": "string",
+                "maxLength": 512
+              },
+              "conversation_id": {
+                "type": "string",
+                "maxLength": 512
+              },
+              "message_id": {
+                "type": "string",
+                "maxLength": 512
+              },
+              "sender_id": {
+                "type": "string",
+                "maxLength": 512
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 900
+              }
             },
-            "required": ["organization_id", "account_id", "conversation_id", "message_id", "sender_id", "text"],
+            "required": [
+              "organization_id",
+              "account_id",
+              "conversation_id",
+              "message_id",
+              "sender_id",
+              "text"
+            ],
             "additionalProperties": false
           }
         },
-        "required": ["reply_kind", "policy_revision", "reply"],
+        "required": [
+          "reply_kind",
+          "policy_revision",
+          "reply"
+        ],
         "additionalProperties": false
       }
     },
@@ -653,63 +691,6 @@
       "description": "核对 SVN 工作副本与提供的通知、群绑定证据",
       "availability": "local",
       "risk_level": "read_only",
-      "timeout_seconds": 50,
-      "input_schema": {
-        "type": "object",
-        "properties": {
-          "log_root": {
-            "type": "string"
-          },
-          "diagnostic": {
-            "type": "object",
-            "properties": {
-              "project_id": {
-                "type": "string",
-                "maxLength": 256
-              },
-              "workspace_id": {
-                "type": "string",
-                "maxLength": 256
-              },
-              "revision": {
-                "type": "string",
-                "maxLength": 120
-              },
-              "exhibit": {
-                "type": "string",
-                "maxLength": 120
-              },
-              "notification": {
-                "type": "string",
-                "maxLength": 120
-              },
-              "binding": {
-                "type": "string",
-                "maxLength": 120
-              },
-              "target_group": {
-                "type": "string",
-                "maxLength": 120
-              },
-              "feedback_id": {
-                "type": "string",
-                "maxLength": 256
-              }
-            },
-            "additionalProperties": false
-          }
-        },
-        "required": [
-          "diagnostic"
-        ],
-        "additionalProperties": false
-      }
-    },
-    {
-      "id": "work-log.feedback.svn.follow-up",
-      "description": "把 SVN 通知诊断保存或关联到工作项",
-      "availability": "local",
-      "risk_level": "local_write",
       "timeout_seconds": 50,
       "input_schema": {
         "type": "object",
@@ -993,7 +974,7 @@
     },
     {
       "id": "work-log.feedback.list",
-      "description": "查看个人工作台的反馈候选、绑定和关联工作项",
+      "description": "查看钉钉消息、来源配置和只读的历史关联",
       "availability": "local",
       "risk_level": "read_only",
       "input_schema": {
@@ -1004,6 +985,24 @@
           }
         },
         "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "work-log.feedback.archive",
+      "description": "收起已处理来源的待整理提示，保留原消息和回复记录",
+      "availability": "local",
+      "risk_level": "local_write",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "feedback_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "feedback_id"
+        ],
         "additionalProperties": false
       }
     },
@@ -1214,140 +1213,6 @@
         },
         "required": [
           "feedback_ids"
-        ],
-        "additionalProperties": false
-      }
-    },
-    {
-      "id": "work-log.feedback.confirm",
-      "description": "人工确认所选反馈，创建或关联已有工作项",
-      "availability": "local",
-      "risk_level": "local_write",
-      "input_schema": {
-        "type": "object",
-        "properties": {
-          "log_root": {
-            "type": "string"
-          },
-          "feedback_ids": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "work_item_id": {
-            "type": "string"
-          },
-          "project_id": {
-            "type": "string"
-          },
-          "unassigned": {
-            "type": "boolean"
-          },
-          "scheduled_for": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          },
-          "notes": {
-            "type": "string"
-          },
-          "priority": {
-            "type": "string",
-            "enum": [
-              "P0",
-              "P1",
-              "P2",
-              "P3"
-            ]
-          },
-          "priority_reason": {
-            "type": "string",
-            "maxLength": 600
-          },
-          "kind": {
-            "type": "string"
-          },
-          "missing": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "feedback_ids"
-        ],
-        "additionalProperties": false
-      }
-    },
-    {
-      "id": "work-log.feedback.handoff",
-      "description": "读取登记目录并准备可重试的反馈交接草稿",
-      "availability": "local",
-      "risk_level": "local_write",
-      "input_schema": {
-        "type": "object",
-        "properties": {
-          "log_root": {
-            "type": "string"
-          },
-          "work_item_id": {
-            "type": "string"
-          },
-          "project_id": {
-            "type": "string"
-          },
-          "workspace_id": {
-            "type": "string"
-          },
-          "route": {
-            "type": "string"
-          },
-          "permission": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "work_item_id",
-          "route"
-        ],
-        "additionalProperties": false
-      }
-    },
-    {
-      "id": "work-log.feedback.log",
-      "description": "把实际进度证据记录到工作日志并回链工作项",
-      "availability": "local",
-      "risk_level": "local_write",
-      "input_schema": {
-        "type": "object",
-        "properties": {
-          "log_root": {
-            "type": "string"
-          },
-          "work_item_id": {
-            "type": "string"
-          },
-          "date": {
-            "type": "string"
-          },
-          "stage": {
-            "type": "string"
-          },
-          "evidence": {
-            "type": "string"
-          },
-          "complete": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "work_item_id",
-          "date",
-          "stage",
-          "evidence"
         ],
         "additionalProperties": false
       }
@@ -2228,44 +2093,6 @@
       }
     },
     {
-      "id": "work-log.item.references",
-      "description": "把用户选定的成果文件关联到原工作项",
-      "availability": "local",
-      "risk_level": "local_write",
-      "input_schema": {
-        "type": "object",
-        "properties": {
-          "work_item_id": {
-            "type": "string"
-          },
-          "result_path": {
-            "type": "string",
-            "maxLength": 4096
-          },
-          "remove_path": {
-            "type": "string",
-            "maxLength": 4096
-          }
-        },
-        "required": [
-          "work_item_id"
-        ],
-        "oneOf": [
-          {
-            "required": [
-              "result_path"
-            ]
-          },
-          {
-            "required": [
-              "remove_path"
-            ]
-          }
-        ],
-        "additionalProperties": false
-      }
-    },
-    {
       "id": "work-log.item.result.open",
       "description": "打开工作项已关联的成果文件",
       "availability": "local",
@@ -2290,7 +2117,7 @@
     },
     {
       "id": "work-log.project.board",
-      "description": "当前工作台：项目状态、优先级、下一步、阻塞、最近活动与本周投入",
+      "description": "只读回顾项目历史记录、最近活动与本周投入",
       "availability": "local",
       "input_schema": {
         "type": "object",
@@ -2309,35 +2136,6 @@
         "additionalProperties": false
       },
       "risk_level": "read_only"
-    },
-    {
-      "id": "work-log.project.work.update",
-      "description": "更新项目工作状态：状态、优先级、目标、目标日期、下一步、阻塞、完成摘要",
-      "availability": "local",
-      "input_schema": {
-        "type": "object",
-        "properties": {
-          "log_root": {
-            "type": "string"
-          },
-          "project_id": {
-            "type": "string"
-          },
-          "project_name": {
-            "type": "string"
-          },
-          "project": {
-            "type": "string"
-          },
-          "patch": {
-            "type": "object",
-            "additionalProperties": true
-          }
-        },
-        "required": [],
-        "additionalProperties": false
-      },
-      "risk_level": "local_write"
     },
     {
       "id": "work-log.item.list",
@@ -2377,81 +2175,8 @@
       "risk_level": "read_only"
     },
     {
-      "id": "work-log.item.upsert",
-      "description": "新增或更新一个工作项（预计耗时、剩余耗时、截止日期、优先级）",
-      "availability": "local",
-      "input_schema": {
-        "type": "object",
-        "properties": {
-          "log_root": {
-            "type": "string"
-          },
-          "work_item": {
-            "type": "object",
-            "additionalProperties": true
-          }
-        },
-        "required": [
-          "work_item"
-        ],
-        "additionalProperties": false
-      },
-      "risk_level": "local_write"
-    },
-    {
-      "id": "work-log.item.update",
-      "description": "字段级更新工作项：状态、预计/剩余耗时、优先级、截止日期等",
-      "availability": "local",
-      "input_schema": {
-        "type": "object",
-        "properties": {
-          "log_root": {
-            "type": "string"
-          },
-          "work_item_id": {
-            "type": "string"
-          },
-          "patch": {
-            "type": "object",
-            "additionalProperties": true
-          }
-        },
-        "required": [
-          "work_item_id",
-          "patch"
-        ],
-        "additionalProperties": false
-      },
-      "risk_level": "local_write"
-    },
-    {
-      "id": "work-log.item.delete",
-      "description": "删除一个或多个工作项",
-      "availability": "local",
-      "input_schema": {
-        "type": "object",
-        "properties": {
-          "log_root": {
-            "type": "string"
-          },
-          "work_item_id": {
-            "type": "string"
-          },
-          "work_item_ids": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [],
-        "additionalProperties": false
-      },
-      "risk_level": "local_write"
-    },
-    {
       "id": "work-log.plan.get",
-      "description": "读取某天的计划、时间块与容量",
+      "description": "读取历史计划、时间块与容量",
       "availability": "local",
       "input_schema": {
         "type": "object",
@@ -2469,50 +2194,6 @@
         "additionalProperties": false
       },
       "risk_level": "read_only"
-    },
-    {
-      "id": "work-log.plan.save",
-      "description": "保存某天的计划与时间块，校验重叠和容量",
-      "availability": "local",
-      "input_schema": {
-        "type": "object",
-        "properties": {
-          "log_root": {
-            "type": "string"
-          },
-          "date": {
-            "type": "string"
-          },
-          "plan": {
-            "type": "object",
-            "additionalProperties": true
-          }
-        },
-        "required": [
-          "plan"
-        ],
-        "additionalProperties": false
-      },
-      "risk_level": "local_write"
-    },
-    {
-      "id": "work-log.plan.auto",
-      "description": "一键智能排期（仅当天）：根据当前/待开始项目、工作项优先级、截止日期与剩余耗时生成当日计划",
-      "availability": "local",
-      "input_schema": {
-        "type": "object",
-        "properties": {
-          "log_root": {
-            "type": "string"
-          },
-          "date": {
-            "type": "string"
-          }
-        },
-        "required": [],
-        "additionalProperties": false
-      },
-      "risk_level": "local_write"
     },
     {
       "id": "work-log.plan.validate",
@@ -3110,12 +2791,13 @@
         "external_capabilities": [
           "host.work-item.handoff.v1",
           "host.work.read.v1",
-          "host.work.change.v1",
           "host.work.contact.v1",
-          "host.channel.stream.v1"
+          "host.channel.stream.v1",
+          "host.todo.ingest.v1",
+          "host.todo.completed.v1"
         ],
-        "title": "个人工作台",
-        "short_title": "个人工作台",
+        "title": "工作日志",
+        "short_title": "工作日志",
         "icon": "calendar",
         "quick_access": true,
         "order": 45,
@@ -3197,27 +2879,7 @@
       },
       {
         "id": "work-log.project.board",
-        "title": "查看当前工作台"
-      },
-      {
-        "id": "work-log.project.work.update",
-        "title": "更新项目工作状态"
-      },
-      {
-        "id": "work-log.item.upsert",
-        "title": "新增工作项"
-      },
-      {
-        "id": "work-log.item.update",
-        "title": "更新工作项"
-      },
-      {
-        "id": "work-log.plan.save",
-        "title": "保存每日计划"
-      },
-      {
-        "id": "work-log.plan.auto",
-        "title": "一键智能排期"
+        "title": "回顾项目活动"
       },
       {
         "id": "work-log.link.reveal",

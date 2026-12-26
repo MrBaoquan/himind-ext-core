@@ -39,6 +39,7 @@ type feedbackGroupAudience struct {
 const streamActionScopeCapability = backgroundOrganizeCapability + ".action-scope"
 
 type feedbackInbox struct {
+	Archived         map[string]bool                    `json:"archived,omitempty"`
 	Sources          map[string]feedbackSource          `json:"sources,omitempty"`
 	Messages         map[string]productfeedback.Message `json:"messages,omitempty"`
 	Articles         map[string][]supportArticle        `json:"articles,omitempty"`
@@ -141,6 +142,8 @@ func handleFeedback(request jsonrpc.Request) (any, *jsonrpc.Error) {
 
 func feedbackAction(method, root string, in feedbackInput) (any, error) {
 	switch method {
+	case "work-log.feedback.archive":
+		return archiveSource(root, in.FeedbackID)
 	case "work-log.feedback.list":
 		return listFeedback(root)
 	case "work-log.feedback.source.save":
@@ -165,14 +168,8 @@ func feedbackAction(method, root string, in feedbackInput) (any, error) {
 			return decision, err
 		}
 		return organizeChannelMessage(root, in.Material)
-	case "work-log.feedback.confirm":
-		return confirmFeedback(root, in)
 	case "work-log.feedback.requirement.propose":
 		return proposeSupportRequirement(root, in.FeedbackIDs)
-	case "work-log.feedback.handoff":
-		return prepareFeedbackHandoff(root, in)
-	case "work-log.feedback.log":
-		return feedbackLog(root, in)
 	case "work-log.feedback.knowledge.save":
 		return saveSupportArticle(root, in)
 	case "work-log.feedback.reply.generate":
@@ -212,8 +209,6 @@ func feedbackAction(method, root string, in feedbackInput) (any, error) {
 			return nil, errors.New("请填写 SVN 诊断信息")
 		}
 		return diagnoseSVN(root, *in.SVN)
-	case "work-log.feedback.svn.follow-up":
-		return saveSVNFollowUp(root, in)
 	default:
 		return nil, errors.New("未知的产品反馈操作")
 	}
@@ -227,6 +222,7 @@ func listFeedback(root string) (any, error) {
 	type row struct {
 		productfeedback.Message
 		ID         string                `json:"id"`
+		Archived   bool                  `json:"archived,omitempty"`
 		WorkItemID string                `json:"work_item_id,omitempty"`
 		Mode       string                `json:"mode,omitempty"`
 		Reply      supportReply          `json:"reply,omitzero"`
@@ -252,7 +248,7 @@ func listFeedback(root string) (any, error) {
 		} else if !origin.Private && origin.RequestID != "" {
 			mode = "support"
 		}
-		entry := row{Message: message, ID: id, WorkItemID: linked[id], Mode: mode,
+		entry := row{Message: message, ID: id, Archived: file.Feedback.Archived[id], WorkItemID: linked[id], Mode: mode,
 			Reply: file.Feedback.Replies[id], Private: origin.Private}
 		if origin.RequestID != "" {
 			entry.Origin = &origin

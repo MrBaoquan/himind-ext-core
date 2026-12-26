@@ -4213,3 +4213,12 @@ body.today-active {
 }
 .btn.primary:hover { background:var(--primary-hover); }
 .seg-btn.active:hover { background:var(--primary-hover); color:var(--color-on-accent); }
+
+/* One authorization and one project at a time. */
+.review-tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.review-tools select { max-width: min(54vw, 380px); min-height: var(--control-h); }
+.review-results { flex: 1; padding: 12px 20px 32px; overflow-wrap: anywhere; }
+.review-entry { padding: 16px 0; border-bottom: 1px solid var(--line); }
+.review-entry h2 { font-size: var(--fs-page-title); margin: 0; }
+.review-entry .btn { margin: 4px 10px 4px 0; max-width: 100%; white-space: normal; }
+#review-next { margin-top: 16px; }

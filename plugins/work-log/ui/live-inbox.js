@@ -1,6 +1,5 @@
 (function () {
   'use strict';
-
   window.buildWorkLogLiveInbox = ({
     invoke, esc, action, projects, picker, sourceName, sourceFor, sourceList = () => [], feedbackFor = () => null,
     storedMessages = () => [], messageTime, renderComposer = () => '', onGroupSaved = () => {},
@@ -37,7 +36,6 @@
       const id = rows().find(row => row.request_id === request_id)?.subscription_id || state.id;
       return call('material', { id, request_id, excerpt }).then(result => ({ ...result, subscription_id: id }));
     };
-
     function readSource(subscription_id, request_id, mark_read) {
       return call('read_message', { id: subscription_id, request_id, mark_read }).catch(error => {
         // Installed hosts before the desktop inbox reject the new optional field.
@@ -47,7 +45,6 @@
         throw error;
       });
     }
-
     async function openSource({ subscription_id, request_id }) {
       const request = ++receiptRequest;
       const source = await readSource(subscription_id, request_id, true);
@@ -65,7 +62,6 @@
       state.ruleForm = false;
       state.receipt = { key: messageKey(state.previous), runs: source.workflow_runs || [] };
     }
-
     const workflowStates = {
       queued: '已受理', revoked: '授权已撤销或到期', accepted: '微信已接收上传',
       needs_reconciliation: '上传结果待核对', no_run: '没有关联的运行', pending_check: '待核对规则与交付环境',
@@ -127,7 +123,8 @@
       (row.feedback?.conversation || groupName(row.feedback?.conversation_id || row.conversation_id, row.account_id));
     const workStatus = feedback => {
       const result = [];
-      if (feedback?.work_item_id) result.push('已转待办');
+      if (feedback?.work_item_id) result.push('已关联历史工作项');
+      if (feedback?.archived) result.push('来源已归档');
       if (feedback?.reply?.state === 'sent' || feedback?.reply_state === 'quoted_reply') result.push('已回复');
       if (feedback && window.workLogInboxNeedsReview?.(feedback)) result.push('待转待办');
       if (feedback && window.workLogInboxNeedsReply?.(feedback)) result.push('待审阅回复');
@@ -145,7 +142,6 @@
     const initials = value => Array.from(value || '').filter(char => char.trim()).slice(0, 2).join('') || '钉';
     const bubbleTime = value => value ? new Date(value).toLocaleTimeString('zh-CN',
       {hour: '2-digit', minute: '2-digit', hour12: false}) : '';
-
     function renderConversation(matches, queue, filter) {
       const groups = new Map();
       for (const row of records()) {
@@ -168,15 +164,14 @@
       const list = threads.length ? '<ul class="support-questions">' + threads.map(([id, rows]) => {
         const recent = rows[0];
         const name = sourceForRow(recent);
-        const count = rows.filter(needsAction).length;
         return '<li><button type="button" class="support-question im-conversation-row" data-feedback-action="inbox-conversation" data-value="' +
           esc(id) + '" aria-current="' + String(id === selected[0]) + '">' +
           '<span class="im-avatar" aria-hidden="true">' + esc(initials(name)) + '</span><span class="im-conversation-text">' +
           '<span class="im-conversation-top"><strong>' + esc(name) + '</strong><time>' + esc(messageTime(rowTime(recent))) + '</time></span>' +
           '<span class="im-conversation-bottom"><span>' + esc(titleFor(recent)) + '</span>' +
-          (count ? '<span class="im-count" aria-label="' + count + ' 条待处理">' + count + '</span>' : '') + '</span></span>' +
+          '</span></span>' +
           '</button></li>';
-      }).join('') + '</ul>' : '<p class="todo-empty">' +
+      }).join('') + '</ul>' : unavailable ? '' : '<p class="todo-empty">' +
         (queue ? '没有待处理的会话。' : inboxLoaded ? '没有符合条件的消息。' : '正在读取消息记录…') + '</p>';
       const timeline = '<div class="todo-scroll im-timeline" aria-label="消息时间线">' +
         (latest ? renderMessages(activeRows, target) : '<p class="todo-empty">选择一个会话查看消息。</p>') + '</div>';
@@ -187,7 +182,6 @@
         (latest ? '<span class="meta">' + (latest.kind === 'direct' ? '私聊' : '群内 @我') + ' · ' + activeRows.length + ' 条消息</span>' : '') + '</div>' +
         '</header>' + timeline + '</section></div>';
     }
-
     function renderMessages(rows, target) {
       let previousDay;
       return rows.slice().reverse().map(row => {
@@ -210,7 +204,7 @@
           (row.kind === 'group' && row.subscription_id ? action('live-message', '执行回执', row.request_id, 'subtle') : '') +
           (feedback?.original_url ? action('original', '打开钉钉原文', feedback.original_url, 'subtle') : '') +
           (!row.subscription_id && feedback?.stream_origin ? action('stream-source', '查看接收原文', feedback.id, 'subtle') : '');
-        const privateForm = selected && row.kind === 'direct' && row.subscription_id && !feedback?.work_item_id ?
+        const privateForm = selected && row.kind === 'direct' && row.subscription_id && !feedback?.work_item_id && !feedback?.archived ?
           '<details class="message-private"><summary>提取到待办</summary><form class="feedback-form" data-feedback-form="private-material">' +
           '<label class="field feedback-wide"><span>仅复制项目所需的原文摘录</span><textarea name="excerpt" rows="3" maxlength="600" required></textarea></label>' +
           '<input type="hidden" name="request_id" value="' + esc(row.request_id) + '">' +
@@ -309,7 +303,6 @@
         return [...byScope.values()];
       },
     });
-
     async function readRuns() {
       const request = ++receiptRequest;
       const selected = selectedMessage(records());
@@ -325,7 +318,6 @@
         if (request === receiptRequest) state.receipt = { key, error: true };
       }
     }
-
     function refresh({ settings = false } = {}) {
       if (settings) return readSubscriptions(true);
       inboxRead ??= readSubscriptions(false).finally(() => { inboxRead = null; });
@@ -334,6 +326,8 @@
 
     async function readSubscriptions(settings) {
       const response = await call('list');
+      if (!Array.isArray(response?.subscriptions)) throw new Error('无法读取接收授权。');
+      state.responseModelSupported = response.response_model_supported === true;
       state.replyDraftsSupported = response.reply_drafts_supported === true;
       state.draftReplaySupported = response.draft_replay_supported === true;
       state.accountMentionsSupported = response.account_mentions_supported === true;
@@ -350,7 +344,7 @@
       const inboxes = await Promise.allSettled(state.subscriptions.map(async subscription => {
         const inbox = await call('inbox', { id: subscription.id });
         const { organization_id, account_id } = subscription.scopes[0];
-        return (inbox.inbox || []).map(group => ({ ...group, subscription_id: subscription.id, organization_id, account_id }));
+        return inbox.inbox.map(group => ({ ...group, subscription_id: subscription.id, organization_id, account_id }));
       }));
       state.failedInboxCount = inboxes.filter(result => result.status === 'rejected').length;
       state.inbox = inboxes.flatMap(result => result.status === 'fulfilled' ? result.value : []);
@@ -387,6 +381,8 @@
         state.message = row.request_id;
       }
     }
+
+    const {modelGrant, modelChoice, modelSummary} = window.workLogHost.groupModel(state, esc);
 
     async function configure(form) {
       const draft = state.draft;
@@ -448,7 +444,8 @@
         pending.routes.push(...(original?.routes || []).filter(route => route.conversation_id !== pending.routes[0].conversation_id));
       }
       scopes.push(pending);
-      const configured = await call('configure', { connector_id: connector, scopes, ...(state.replyDraftsSupported ?
+      const model = modelGrant(scopes, kind === 'group' && form.querySelector('[data-response-model]')?.checked);
+      const configured = await call('configure', { connector_id: connector, scopes, ...model, ...(state.replyDraftsSupported ?
         {reply_drafts: true, organizer: 'work-log.feedback.stream.organize'} : {}) });
       state.id = configured.id;
       state.draft = null;
@@ -457,7 +454,7 @@
       return '已提交接收范围审批。批准后可启用。';
     }
 
-    async function act(name, value) {
+    async function act(name, value, requestModel = false) {
       if (response) response.state.open = false;
       if (name === 'live-account-settings' || name === 'live-account-close') {
         state.accountSettings = name === 'live-account-settings';
@@ -483,6 +480,7 @@
           await call('enable', { id: existing.id });
         } else {
           const configured = await call('configure', { connector_id: connector, organizer: 'work-log.feedback.stream.organize',
+            ...modelGrant([{kind:direct ? 'direct':'group'}], requestModel),
             scopes: [{ version: 1, kind: direct ? 'direct' : 'group',
               [direct ? 'account_direct' : 'account_mentions']: true, organization_id: account.organization_id,
               account_id: account.account_id, routes: [] }] });
@@ -668,6 +666,9 @@
       const all = group && form.elements.group_audience.value === 'all';
       selection.required = group;
       form.querySelector('[data-live-group]').hidden = !group;
+      const model = form.querySelector('[data-model-choice]');
+      model.hidden = !group || Boolean(mentions);
+      if (model.hidden && model.querySelector('input')) model.querySelector('input').checked = false;
       form.querySelector('[data-live-audience]').hidden = !group || !id;
       form.querySelector('[data-live-people]').hidden = group && (!id || all);
       form.querySelector('[data-live-needs-account]').hidden = !all || !id || Boolean(mentions);
@@ -698,6 +699,7 @@
         '<option value="direct"' + (group ? '' : ' selected') + '>指定私聊</option></select></label>' +
         '<p class="meta" data-picker-account>' + esc(account || '当前登录的钉钉账号') + '</p></div>' +
         '<div data-live-group' + (group ? '' : ' hidden') + '>' + picker.render('group', groupChoices, group, { optionalSearch: true }) + '</div>' +
+        '<div data-model-choice hidden>' + modelChoice() + '</div>' +
         '<fieldset class="live-audience" data-live-audience hidden><legend>适用成员</legend><div class="live-audience-options">' +
         '<label><input type="radio" name="group_audience" value="all" checked><span><strong>所有成员</strong><small>群内任何成员 @你 时适用</small></span></label>' +
         '<label><input type="radio" name="group_audience" value="selected"><span><strong>指定成员</strong><small>仅所选成员 @你 时适用</small></span></label>' +
@@ -723,7 +725,10 @@
         '</header><div class="todo-scroll feedback-pane-body"><p class="meta">' + esc(label) +
         '</p><section class="support-knowledge"><h3>群内 @我</h3><p class="meta">' +
         esc(subscriptionStatus(mentions)) +
-        '</p><p>Agent 后台接收此账号收到的群内 @。工作建议会进入待整理，确认后才成为工作项。</p>' +
+        '</p><p>Agent 后台接收此账号收到的群内 @。工作建议会进入待整理，确认后才投递到助理。</p>' +
+        modelSummary(mentions) +
+        (state.accountMentionsSupported && !mentions?.enabled && !['pending','approved'].includes(mentions?.approval)
+          ? modelChoice() : '') +
         control(mentions, 'mentions', '群 @', state.accountMentionsSupported) +
         '</section><section class="support-knowledge"><h3>全部私聊</h3><p class="meta">' + esc(subscriptionStatus(direct)) +
         '</p><p>需要钉钉 CLI 1.0.71 或更新版本。原文留在个人收件箱。</p>' +
@@ -775,7 +780,7 @@
             (connection?.enabled && groupRoutes().length ? action('live-rule', '配置消息触发工作流') : '') +
             action('live-add', '添加会话', '', 'primary') +
             '</header><div class="todo-scroll feedback-pane-body">' +
-            savedGroups + (!accountWide(connection) && connection ? '<p class="meta">' + esc(connection.enabled ?
+            savedGroups + (!accountWide(connection) ? modelSummary(connection) : '') + (!accountWide(connection) && connection ? '<p class="meta">' + esc(connection.enabled ?
               statuses[connection.status] || '已启用' : approvals[connection.approval] || '已停用') + '</p>' : '') +
             renderRules() + '</div>') +
         '</section></div>';

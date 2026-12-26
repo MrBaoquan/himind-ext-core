@@ -49,7 +49,7 @@ func TestProjectBoardAndWorkUpdate(t *testing.T) {
 		t.Fatalf("默认优先级应为 P2，实际 %v", project["priority"])
 	}
 
-	updated := call(t, "work-log.project.work.update", `{"log_root":`+quote(root)+`,"project_name":"当前工作台","patch":{"state":"blocked","priority":"P0","goal":"完成第一版","target_date":`+quote(targetDate)+`,"blockers":["等待设计确认"],"next_steps":[{"text":"设计数据结构"},{"text":"实现接口"}]}}`)
+	updated := legacyFixture(t, "work-log.project.work.update", `{"log_root":`+quote(root)+`,"project_name":"当前工作台","patch":{"state":"blocked","priority":"P0","goal":"完成第一版","target_date":`+quote(targetDate)+`,"blockers":["等待设计确认"],"next_steps":[{"text":"设计数据结构"},{"text":"实现接口"}]}}`)
 	work := updated["work"].(map[string]any)
 	if work["state"] != workStateBlocked || work["priority"] != priorityP0 {
 		t.Fatalf("工作状态未更新: %+v", work)
@@ -62,7 +62,7 @@ func TestProjectBoardAndWorkUpdate(t *testing.T) {
 		t.Fatalf("下一步应自动生成稳定 ID: %+v", steps[0])
 	}
 
-	done := call(t, "work-log.project.work.update", `{"log_root":`+quote(root)+`,"project_name":"当前工作台","patch":{"state":"done","completion_summary":"第一版完成"}}`)
+	done := legacyFixture(t, "work-log.project.work.update", `{"log_root":`+quote(root)+`,"project_name":"当前工作台","patch":{"state":"done","completion_summary":"第一版完成"}}`)
 	doneWork := done["work"].(map[string]any)
 	if doneWork["completed_at"] == "" {
 		t.Fatalf("完成项目应写入 completed_at: %+v", doneWork)
@@ -77,7 +77,7 @@ func TestWorkItemsCRUD(t *testing.T) {
 	withAgentProjects(t, "项目 A")
 	root := t.TempDir()
 
-	created := call(t, "work-log.item.upsert", `{"log_root":`+quote(root)+`,"work_item":{"project":"项目 A","title":"实现登录","estimate_minutes":90,"remaining_minutes":90,"priority":"P1","due_date":"2026-10-24"}}`)
+	created := legacyFixture(t, "work-log.item.upsert", `{"log_root":`+quote(root)+`,"work_item":{"project":"项目 A","title":"实现登录","estimate_minutes":90,"remaining_minutes":90,"priority":"P1","due_date":"2026-10-24"}}`)
 	item := created["item"].(map[string]any)
 	id := item["id"].(string)
 	if id == "" || item["remaining_minutes"].(float64) != 90 {
@@ -90,7 +90,7 @@ func TestWorkItemsCRUD(t *testing.T) {
 	}
 
 	waitPatch := `{"status":"waiting","waiting_on":"项目组","waiting_for":"复核结果","follow_up_date":"2026-10-22"}`
-	waiting := call(t, "work-log.item.update", `{"log_root":`+quote(root)+`,"work_item_id":`+quote(id)+`,"patch":`+waitPatch+`}`)
+	waiting := legacyFixture(t, "work-log.item.update", `{"log_root":`+quote(root)+`,"work_item_id":`+quote(id)+`,"patch":`+waitPatch+`}`)
 	waitingItem := waiting["item"].(map[string]any)
 	if waitingItem["waiting_on"] != "项目组" || waitingItem["waiting_for"] != "复核结果" || waitingItem["follow_up_date"] != "2026-10-22" {
 		t.Fatalf("等待信息未保存: %+v", waitingItem)
@@ -100,7 +100,7 @@ func TestWorkItemsCRUD(t *testing.T) {
 		t.Fatalf("等待项无法按状态和内容查找: %+v", open)
 	}
 
-	done := call(t, "work-log.item.update", `{"log_root":`+quote(root)+`,"work_item_id":`+quote(id)+`,"patch":{"status":"done"}}`)
+	done := legacyFixture(t, "work-log.item.update", `{"log_root":`+quote(root)+`,"work_item_id":`+quote(id)+`,"patch":{"status":"done"}}`)
 	doneItem := done["item"].(map[string]any)
 	if doneItem["completed_at"] == "" {
 		t.Fatalf("完成工作项应写入 completed_at: %+v", doneItem)
@@ -122,7 +122,7 @@ func TestPlanSaveGetAndValidate(t *testing.T) {
 	withDataRoot(t)
 	withAgentProjects(t, "项目 A")
 	root := t.TempDir()
-	created := call(t, "work-log.item.upsert", `{"log_root":`+quote(root)+`,"work_item":{"project":"项目 A","title":"实现登录","estimate_minutes":90}}`)
+	created := legacyFixture(t, "work-log.item.upsert", `{"log_root":`+quote(root)+`,"work_item":{"project":"项目 A","title":"实现登录","estimate_minutes":90}}`)
 	itemID := created["item"].(map[string]any)["id"].(string)
 
 	plan := `{"date":"2026-10-19","capacity":{"work_minutes":480},"blocks":[` +
@@ -130,7 +130,7 @@ func TestPlanSaveGetAndValidate(t *testing.T) {
 		`{"kind":"break","title":"休息","start":"11:00","end":"11:15"},` +
 		`{"kind":"meeting","title":"周会","start":"12:00","end":"13:00"},` +
 		`{"kind":"buffer","title":"缓冲","start":"16:00","end":"16:30"}]}`
-	saved := call(t, "work-log.plan.save", `{"log_root":`+quote(root)+`,"plan":`+plan+`}`)
+	saved := legacyFixture(t, "work-log.plan.save", `{"log_root":`+quote(root)+`,"plan":`+plan+`}`)
 	savedPlan := saved["plan"].(map[string]any)
 	if savedPlan["revision"].(float64) != 1 {
 		t.Fatalf("首次保存 revision 应为 1，实际 %v", savedPlan["revision"])
@@ -150,7 +150,7 @@ func TestPlanSaveGetAndValidate(t *testing.T) {
 		t.Fatalf("读取不应增加 revision，实际 %v", gotPlan["revision"])
 	}
 
-	savedAgain := call(t, "work-log.plan.save", `{"log_root":`+quote(root)+`,"plan":`+plan+`}`)
+	savedAgain := legacyFixture(t, "work-log.plan.save", `{"log_root":`+quote(root)+`,"plan":`+plan+`}`)
 	if savedAgain["plan"].(map[string]any)["revision"].(float64) != 2 {
 		t.Fatalf("再次保存 revision 应递增")
 	}
@@ -158,7 +158,7 @@ func TestPlanSaveGetAndValidate(t *testing.T) {
 	overlap := `{"date":"2026-10-19","blocks":[` +
 		`{"kind":"focus","title":"A","start":"09:00","end":"10:00"},` +
 		`{"kind":"focus","title":"B","start":"09:30","end":"10:30"}]}`
-	message := callError(t, "work-log.plan.save", `{"log_root":`+quote(root)+`,"plan":`+overlap+`}`)
+	message := legacyError(t, "work-log.plan.save", `{"log_root":`+quote(root)+`,"plan":`+overlap+`}`)
 	if !strings.Contains(message, "重叠") {
 		t.Fatalf("重叠计划应被拒绝，实际错误: %s", message)
 	}
@@ -173,8 +173,8 @@ func TestBackupIncludesWorkItemsAndPlans(t *testing.T) {
 	withDataRoot(t)
 	withAgentProjects(t, "备份项目")
 	root := t.TempDir()
-	call(t, "work-log.item.upsert", `{"log_root":`+quote(root)+`,"work_item":{"project":"备份项目","title":"备份工作项","estimate_minutes":30}}`)
-	call(t, "work-log.plan.save", `{"log_root":`+quote(root)+`,"plan":{"date":"2026-10-19","blocks":[{"kind":"focus","title":"备份计划","start":"09:00","end":"09:30"}]}}`)
+	legacyFixture(t, "work-log.item.upsert", `{"log_root":`+quote(root)+`,"work_item":{"project":"备份项目","title":"备份工作项","estimate_minutes":30}}`)
+	legacyFixture(t, "work-log.plan.save", `{"log_root":`+quote(root)+`,"plan":{"date":"2026-10-19","blocks":[{"kind":"focus","title":"备份计划","start":"09:00","end":"09:30"}]}}`)
 	backup := call(t, "work-log.archive.backup", `{"log_root":`+quote(root)+`}`)
 	path := backup["path"].(string)
 	reader, err := zip.OpenReader(path)
@@ -201,7 +201,7 @@ func TestProjectBoardRecentWindowAndInference(t *testing.T) {
 	oldDate := time.Now().AddDate(0, 0, -30).Format("2006-01-02")
 	call(t, "work-log.entry.upsert", `{"log_root":`+quote(root)+`,"date":`+quote(oldDate)+`,"entries":[{"project":"旧项目","category":"调研","title":"早期需求调研","minutes":30}]}`)
 	call(t, "work-log.entry.upsert", `{"log_root":`+quote(root)+`,"date":`+quote(recentDate)+`,"entries":[{"project":"当前项目","category":"开发","title":"实现登录接口并完成自测","summary":"开发登录接口，进入测试阶段","minutes":120}]}`)
-	call(t, "work-log.project.work.update", `{"log_root":`+quote(root)+`,"project_name":"当前项目","patch":{"next_steps":[{"text":"准备验收材料"}]}}`)
+	legacyFixture(t, "work-log.project.work.update", `{"log_root":`+quote(root)+`,"project_name":"当前项目","patch":{"next_steps":[{"text":"准备验收材料"}]}}`)
 
 	board := call(t, "work-log.project.board", `{"log_root":`+quote(root)+`}`)
 	current := boardProject(t, board, "当前项目")
@@ -232,7 +232,7 @@ func TestProjectBoardRecentWindowAndInference(t *testing.T) {
 		t.Fatalf("扩大最近活动窗口后旧项目应计入当前工作: %+v", oldWide)
 	}
 
-	manual := call(t, "work-log.project.work.update", `{"log_root":`+quote(root)+`,"project_name":"当前项目","patch":{"progress":40}}`)
+	manual := legacyFixture(t, "work-log.project.work.update", `{"log_root":`+quote(root)+`,"project_name":"当前项目","patch":{"progress":40}}`)
 	_ = manual
 	board = call(t, "work-log.project.board", `{"log_root":`+quote(root)+`}`)
 	current = boardProject(t, board, "当前项目")
@@ -245,7 +245,7 @@ func TestProjectBoardPlannedProjects(t *testing.T) {
 	withDataRoot(t)
 	withAgentProjects(t, "待开始项目")
 	root := t.TempDir()
-	call(t, "work-log.project.work.update", `{"log_root":`+quote(root)+`,"project_name":"待开始项目","patch":{"next_steps":[{"text":"启动需求调研"}]}}`)
+	legacyFixture(t, "work-log.project.work.update", `{"log_root":`+quote(root)+`,"project_name":"待开始项目","patch":{"next_steps":[{"text":"启动需求调研"}]}}`)
 	board := call(t, "work-log.project.board", `{"log_root":`+quote(root)+`}`)
 	planned, _ := board["planned"].([]any)
 	found := false
@@ -270,9 +270,9 @@ func TestPlanReviewFinalizesPastDay(t *testing.T) {
 	withAgentProjects(t, "复盘项目")
 	root := t.TempDir()
 	date := time.Now().AddDate(0, 0, -1).Format("2006-01-02")
-	created := call(t, "work-log.item.upsert", `{"log_root":`+quote(root)+`,"work_item":{"project":"复盘项目","title":"实现复盘功能","estimate_minutes":90}}`)
+	created := legacyFixture(t, "work-log.item.upsert", `{"log_root":`+quote(root)+`,"work_item":{"project":"复盘项目","title":"实现复盘功能","estimate_minutes":90}}`)
 	itemID := created["item"].(map[string]any)["id"].(string)
-	call(t, "work-log.plan.save", `{"log_root":`+quote(root)+`,"plan":{"date":`+quote(date)+`,"blocks":[{"kind":"focus","work_item_id":`+quote(itemID)+`,"title":"实现复盘功能","start":"09:00","end":"10:30"}]}}`)
+	legacyFixture(t, "work-log.plan.save", `{"log_root":`+quote(root)+`,"plan":{"date":`+quote(date)+`,"blocks":[{"kind":"focus","work_item_id":`+quote(itemID)+`,"title":"实现复盘功能","start":"09:00","end":"10:30"}]}}`)
 	call(t, "work-log.entry.upsert", `{"log_root":`+quote(root)+`,"date":`+quote(date)+`,"entries":[{"project":"复盘项目","category":"开发","title":"实现复盘功能","minutes":60}]}`)
 
 	reviewResult := call(t, "work-log.plan.review", `{"log_root":`+quote(root)+`,"date":`+quote(date)+`}`)
@@ -300,11 +300,11 @@ func TestAutoPlanSchedulesWorkItems(t *testing.T) {
 	withDataRoot(t)
 	withAgentProjects(t, "自动排期项目")
 	root := t.TempDir()
-	call(t, "work-log.item.upsert", `{"log_root":`+quote(root)+`,"work_item":{"project":"自动排期项目","title":"等待设计稿","priority":"P0","status":"waiting","waiting_on":"设计组","waiting_for":"设计稿"}}`)
-	call(t, "work-log.item.upsert", `{"log_root":`+quote(root)+`,"work_item":{"project":"自动排期项目","title":"先做P0","priority":"P0","estimate_minutes":90,"remaining_minutes":90}}`)
-	call(t, "work-log.item.upsert", `{"log_root":`+quote(root)+`,"work_item":{"project":"自动排期项目","title":"再做P1","priority":"P1","estimate_minutes":60,"remaining_minutes":60}}`)
+	legacyFixture(t, "work-log.item.upsert", `{"log_root":`+quote(root)+`,"work_item":{"project":"自动排期项目","title":"等待设计稿","priority":"P0","status":"waiting","waiting_on":"设计组","waiting_for":"设计稿"}}`)
+	legacyFixture(t, "work-log.item.upsert", `{"log_root":`+quote(root)+`,"work_item":{"project":"自动排期项目","title":"先做P0","priority":"P0","estimate_minutes":90,"remaining_minutes":90}}`)
+	legacyFixture(t, "work-log.item.upsert", `{"log_root":`+quote(root)+`,"work_item":{"project":"自动排期项目","title":"再做P1","priority":"P1","estimate_minutes":60,"remaining_minutes":60}}`)
 	date := time.Now().Format("2006-01-02")
-	result := call(t, "work-log.plan.auto", `{"log_root":`+quote(root)+`,"date":`+quote(date)+`}`)
+	result := legacyFixture(t, "work-log.plan.auto", `{"log_root":`+quote(root)+`,"date":`+quote(date)+`}`)
 	plan := result["plan"].(map[string]any)
 	if plan["revision"].(float64) != 1 {
 		t.Fatalf("自动排期应生成计划版本: %+v", plan)
@@ -337,12 +337,12 @@ func TestAutoPlanRealisticDay(t *testing.T) {
 	root := t.TempDir()
 	today := time.Now().Format("2006-01-02")
 	yesterday := time.Now().AddDate(0, 0, -1).Format("2006-01-02")
-	call(t, "work-log.item.upsert", `{"log_root":`+quote(root)+`,"work_item":{"project":"排期验证","title":"P0 修复登录","priority":"P0","estimate_minutes":90,"remaining_minutes":90}}`)
-	call(t, "work-log.item.upsert", `{"log_root":`+quote(root)+`,"work_item":{"project":"排期验证","title":"P1 准备验收","priority":"P1","estimate_minutes":60,"remaining_minutes":60}}`)
-	call(t, "work-log.item.upsert", `{"log_root":`+quote(root)+`,"work_item":{"project":"排期验证","title":"P2 整理文档","priority":"P2","estimate_minutes":45,"remaining_minutes":45}}`)
-	call(t, "work-log.plan.save", `{"log_root":`+quote(root)+`,"plan":{"date":`+quote(today)+`,"blocks":[{"kind":"meeting","title":"周会","start":"14:00","end":"15:00","locked":true}]}}`)
+	legacyFixture(t, "work-log.item.upsert", `{"log_root":`+quote(root)+`,"work_item":{"project":"排期验证","title":"P0 修复登录","priority":"P0","estimate_minutes":90,"remaining_minutes":90}}`)
+	legacyFixture(t, "work-log.item.upsert", `{"log_root":`+quote(root)+`,"work_item":{"project":"排期验证","title":"P1 准备验收","priority":"P1","estimate_minutes":60,"remaining_minutes":60}}`)
+	legacyFixture(t, "work-log.item.upsert", `{"log_root":`+quote(root)+`,"work_item":{"project":"排期验证","title":"P2 整理文档","priority":"P2","estimate_minutes":45,"remaining_minutes":45}}`)
+	legacyFixture(t, "work-log.plan.save", `{"log_root":`+quote(root)+`,"plan":{"date":`+quote(today)+`,"blocks":[{"kind":"meeting","title":"周会","start":"14:00","end":"15:00","locked":true}]}}`)
 
-	result := call(t, "work-log.plan.auto", `{"log_root":`+quote(root)+`,"date":`+quote(today)+`}`)
+	result := legacyFixture(t, "work-log.plan.auto", `{"log_root":`+quote(root)+`,"date":`+quote(today)+`}`)
 	plan := result["plan"].(map[string]any)
 	blocks := plan["blocks"].([]any)
 	focus := make([]map[string]any, 0)
@@ -385,7 +385,7 @@ func TestAutoPlanRealisticDay(t *testing.T) {
 	}
 
 	// 重复运行不应重复会议/缓冲块。
-	call(t, "work-log.plan.auto", `{"log_root":`+quote(root)+`,"date":`+quote(today)+`}`)
+	legacyFixture(t, "work-log.plan.auto", `{"log_root":`+quote(root)+`,"date":`+quote(today)+`}`)
 	plan = call(t, "work-log.plan.get", `{"log_root":`+quote(root)+`,"date":`+quote(today)+`}`)["plan"].(map[string]any)
 	meetingCount, bufferCount = 0, 0
 	for _, raw := range plan["blocks"].([]any) {
@@ -402,7 +402,7 @@ func TestAutoPlanRealisticDay(t *testing.T) {
 	}
 
 	// 非当天日期必须拒绝。
-	message := callError(t, "work-log.plan.auto", `{"log_root":`+quote(root)+`,"date":`+quote(yesterday)+`}`)
+	message := legacyError(t, "work-log.plan.auto", `{"log_root":`+quote(root)+`,"date":`+quote(yesterday)+`}`)
 	if !strings.Contains(message, "只支持当天") {
 		t.Fatalf("非当天排期应被拒绝，实际错误: %s", message)
 	}
@@ -414,9 +414,9 @@ func TestAutoPlanUsesCurrentProjectsWithoutWorkItems(t *testing.T) {
 	root := t.TempDir()
 	today := time.Now().Format("2006-01-02")
 	call(t, "work-log.entry.upsert", `{"log_root":`+quote(root)+`,"date":`+quote(today)+`,"entries":[{"project":"当前项目","category":"开发","title":"推进登录接口","minutes":60}]}`)
-	call(t, "work-log.project.work.update", `{"log_root":`+quote(root)+`,"project_name":"当前项目","patch":{"next_steps":[{"text":"推进登录接口"}]}}`)
+	legacyFixture(t, "work-log.project.work.update", `{"log_root":`+quote(root)+`,"project_name":"当前项目","patch":{"next_steps":[{"text":"推进登录接口"}]}}`)
 
-	result := call(t, "work-log.plan.auto", `{"log_root":`+quote(root)+`,"date":`+quote(today)+`}`)
+	result := legacyFixture(t, "work-log.plan.auto", `{"log_root":`+quote(root)+`,"date":`+quote(today)+`}`)
 	if result["scheduled_minutes"].(float64) <= 0 {
 		t.Fatalf("当前项目应可生成排期: %+v", result)
 	}

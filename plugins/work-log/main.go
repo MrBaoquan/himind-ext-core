@@ -227,6 +227,13 @@ func serveWorkLog() error {
 func handle(request jsonrpc.Request) (any, *jsonrpc.Error) { return handleCore(request) }
 
 func handleCore(request jsonrpc.Request) (any, *jsonrpc.Error) {
+	// Also reject pre-upgrade clients calling the executable directly.
+	switch request.Method {
+	case "work-log.item.upsert", "work-log.item.update", "work-log.item.delete", "work-log.item.references",
+		"work-log.project.work.update", "work-log.plan.save", "work-log.plan.auto",
+		"work-log.feedback.confirm", "work-log.feedback.handoff", "work-log.feedback.log", "work-log.feedback.svn.follow-up":
+		return nil, &jsonrpc.Error{Code: -32601, Message: "历史工作项及排期只读，请在 HiMind 助理中核对待办。"}
+	}
 	if strings.HasPrefix(request.Method, "work-log.feedback.") {
 		return handleFeedback(request)
 	}
@@ -312,33 +319,13 @@ func handleCore(request jsonrpc.Request) (any, *jsonrpc.Error) {
 	case "work-log.project.board":
 		result, err := projectBoardCap(in)
 		return rpcResult(result, err)
-	case "work-log.project.work.update":
-		result, err := projectWorkUpdateCap(in)
-		return rpcResult(result, err)
 	case "work-log.item.list":
 		result, err := workItemListCap(in)
 		return rpcResult(result, err)
-	case "work-log.item.upsert":
-		result, err := workItemUpsertCap(in)
-		return rpcResult(result, err)
-	case "work-log.item.update":
-		result, err := workItemUpdateCap(in)
-		return rpcResult(result, err)
-	case "work-log.item.references":
-		return rpcResult(saveWorkItemReferences(in))
 	case "work-log.item.result.open":
 		return rpcResult(openWorkItemResult(in))
-	case "work-log.item.delete":
-		result, err := workItemDeleteCap(in)
-		return rpcResult(result, err)
 	case "work-log.plan.get":
 		result, err := planGetCap(in)
-		return rpcResult(result, err)
-	case "work-log.plan.auto":
-		result, err := autoPlanCap(in)
-		return rpcResult(result, err)
-	case "work-log.plan.save":
-		result, err := planSaveCap(in)
 		return rpcResult(result, err)
 	case "work-log.plan.validate":
 		result, err := planValidateCap(in)
